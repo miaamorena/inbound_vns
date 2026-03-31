@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbound Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: Arial, sans-serif; font-size: 12px; background: #f0f2f5; color: #1a1a1a; }
+.top-nav { display:flex; align-items:center; background:#0f2044; padding:0 18px; height:40px; position:sticky; top:0; z-index:300; gap:0; border-bottom:1px solid #1a3366; }
+.top-nav .brand { font-size:13px; font-weight:700; color:#fff; letter-spacing:.4px; margin-right:28px; white-space:nowrap; }
+.nav-tab { height:40px; display:flex; align-items:center; padding:0 18px; font-size:12px; font-weight:600; color:rgba(255,255,255,.6); cursor:pointer; border-bottom:3px solid transparent; transition:color .15s,border-color .15s; white-space:nowrap; letter-spacing:.2px; user-select:none; }
+.nav-tab:hover { color:rgba(255,255,255,.9); }
+.nav-tab.active { color:#fff; border-bottom-color:#4d8ff0; }
+.page { display:none; }
+.page.active { display:block; }
+#page-ot { background:#f5f6fa; min-height:100vh; }
+#page-ot .ot-wrap { max-width:1140px; margin:0 auto; padding:20px; }
+#detailTable thead th { position:sticky; top:0; z-index:10; background:#0f2044; color:#fff; }
+#detailTable thead.deth tr.grp-head th { position:sticky; top:0; z-index:12; background:#1a1a1a; color:#fff; height:32px; line-height:32px; padding-top:0; padding-bottom:0; }
+#detailTable thead.deth tr.col-head th { position:sticky; top:30px; z-index:11; background:#666666; color:#fff; }
+.header { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:#fff; border-bottom:1px solid #dde3ec; }
+.title-area { display:flex; align-items:center; gap:10px; }
+.title-area h1 { font-size:15px; font-weight:700; color:#0f2044; }
+.live-badge { background:#1a56db; color:#fff; font-size:9px; font-weight:700; padding:2px 8px; border-radius:4px; letter-spacing:.6px; }
+.sync-info { font-size:11px; color:#666; }
+.refresh-btn { font-size:11px; padding:5px 14px; border:1px solid #ccc; border-radius:6px; background:#fff; cursor:pointer; color:#333; }
+.refresh-btn:hover { background:#f0f0f0; }
+#loading { position:fixed; inset:0; background:rgba(255,255,255,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:999; gap:14px; }
+.spinner { width:34px; height:34px; border:3px solid #e0e0e0; border-top-color:#1a56db; border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+#loading p { font-size:13px; color:#666; }
+#error-banner { display:none; background:#fdecea; border-bottom:1px solid #f09595; color:#a32d2d; padding:8px 18px; font-size:11px; }
+.section { background:#fff; border-radius:8px; border:1px solid #dde3ec; overflow:hidden; margin-bottom:10px; }
+.section-full { margin:0 12px 10px; }
+.sec-title { font-size:10px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#0f2044; padding:9px 14px 5px; }
+.tbl-scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:max-content; min-width:100%; }
+th, td { white-space:nowrap; padding:5px 10px; font-size:12px; border-bottom:1px solid #e8eaed; border-right:1px solid #e8eaed; }
+th:last-child, td:last-child { border-right:none; }
+td { text-align:center; }
+td.sc, th.sc { position:sticky; left:0; z-index:3; min-width:90px; border-right:2px solid #c8cdd8 !important; text-align:left; font-weight:600; }
+thead.ch tr { background:#1a1a1a; }
+thead.ch th { color:#fff; font-size:12px; font-weight:600; }
+thead.ch th.sc { background:#1a1a1a; color:#fff; }
+thead.ch tr.cat-date-row { background:#fff; }
+thead.ch tr.cat-date-row th { background:#fff !important; font-size:12px; font-weight:400; font-style:italic; color:#555; text-align:center; border-bottom:none; padding:5px 10px 2px; }
+thead.ch tr.cat-date-row th.sc { background:#fff !important; text-align:left; color:#e53e3e; font-weight:700; font-style:normal; font-size:13px; }
+thead.ch tr.cat-date-row th.cat-pct { text-align:right; font-weight:700; font-style:italic; color:#0f2044; white-space:nowrap; min-width:130px; }
+tbody.cb tr { background:#fff; }
+tbody.cb tr:hover { background:#f7f9fc; }
+tbody.cb td.sc { background:#fff; }
+tbody.cb tr:hover td.sc { background:#f7f9fc; }
+tbody.cb tr:nth-child(even) { background:#f7f9fc; }
+tbody.cb tr:nth-child(even) td.sc { background:#f7f9fc; }
+tbody.cb tr:nth-child(even):hover { background:#eef2f8; }
+tbody.cb tr:nth-child(even):hover td.sc { background:#eef2f8; }
+tbody.detb tr { background:#fff; }
+tbody.detb tr:nth-child(even) { background:#f7f9fc; }
+tbody.detb tr:hover { background:#eef2f8; }
+tbody.detb td.sc { background:inherit; }
+td.ratio-cell { padding:3px 10px; min-width:160px; }
+.ratio-wrap { display:flex; align-items:center; gap:6px; }
+.bar-bg { flex:1; height:13px; background:#e0e0e0; border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; background:#e53e3e; border-radius:2px; }
+.bar-fill.done { background:#1a8a2a; }
+.ratio-lbl { font-size:12px; font-weight:700; color:#b00; min-width:38px; text-align:right; }
+.ratio-lbl.done { color:#1a6a2a; }
+.daily-title { text-align:center; font-size:16px; font-weight:700; color:#0f2044; letter-spacing:.3px; padding:10px 14px 5px; }
+thead.dh tr { background:#fff; }
+thead.dh th { font-size:12px; font-weight:600; color:#333; border-bottom:2px solid #0f2044; text-align:right; }
+thead.dh th.sc { background:#fff; text-align:left; }
+thead.dh th.tc { color:#e53e3e; border-left:2px solid #e53e3e !important; border-right:2px solid #e53e3e !important; }
+tbody.db tr { background:#fff; height:25.5px; }
+tbody.db tr:nth-child(even) { background:#f7f9fc; }
+tbody.db td.sc { background:inherit; }
+td.tc { color:#e53e3e; font-weight:700; border-left:2px solid #e53e3e !important; border-right:2px solid #e53e3e !important; }
+.chart-toolbar { display:flex; align-items:center; gap:10px; padding:10px 14px 4px; flex-wrap:wrap; }
+.chart-toolbar label { font-size:11px; color:#555; font-weight:600; }
+.chart-toolbar select { font-size:11px; padding:3px 8px; border:1px solid #ccc; border-radius:5px; background:#fff; color:#0f2044; cursor:pointer; }
+.chart-wrap { position:relative; width:100%; height:340px; }
+.legend-row { display:flex; flex-wrap:wrap; gap:14px; padding:4px 14px 10px; font-size:11px; color:#555; }
+.li { display:flex; align-items:center; gap:5px; }
+.ld { width:10px; height:10px; border-radius:2px; display:inline-block; }
+.lt-tab-bar { display:flex; align-items:center; gap:0; border-bottom:2px solid #e0e4ed; margin:0 14px; }
+.lt-tab { font-size:12px; font-weight:600; color:#888; padding:8px 18px; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; transition:color .15s,border-color .15s; letter-spacing:.3px; user-select:none; white-space:nowrap; }
+.lt-tab.active { color:#0f2044; border-bottom-color:#1a56db; }
+.lt-tab:hover:not(.active) { color:#444; }
+.lt-date-filter { margin-left:auto; display:flex; align-items:center; gap:6px; padding-right:4px; }
+.lt-date-filter label { font-size:11px; color:#555; font-weight:600; }
+.lt-date-filter select { font-size:11px; padding:3px 8px; border:1px solid #ccc; border-radius:5px; background:#fff; color:#0f2044; cursor:pointer; }
+.lt-chart-outer { overflow-x:auto; padding:6px 14px 0; }
+.lt-chart-wrap { position:relative; height:340px; }
+.lt-legend { display:flex; flex-wrap:wrap; gap:14px; padding:6px 14px 10px; font-size:11px; color:#555; }
+#chat-btn { position:fixed; bottom:20px; right:20px; background:#1a56db; color:#fff; width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.3); z-index:9999; font-size:24px; border:none; transition:transform 0.2s; }
+#chat-btn:hover { transform:scale(1.08); }
+#chat-window { position:fixed; bottom:20px; right:20px; width:340px; height:480px; background:#fff; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.2); display:none; flex-direction:column; z-index:9999; overflow:hidden; border:1px solid #dde3ec; }
+#chat-header { background:#0f2044; color:#fff; padding:14px 16px; font-size:14px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; }
+.chat-actions { display:flex; gap:14px; align-items:center; }
+.chat-action-btn { cursor:pointer; font-size:20px; line-height:1; opacity:0.8; user-select:none; font-weight:normal; }
+.chat-action-btn:hover { opacity:1; }
+#chat-messages { flex:1; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; background:#f7f9fc; font-size:13px; }
+.msg { max-width:92%; padding:10px 14px; border-radius:10px; line-height:1.5; word-wrap:break-word; }
+.msg.user { background:#1a56db; color:#fff; align-self:flex-end; border-bottom-right-radius:2px; }
+.msg.bot { background:#fff; color:#1a1a1a; align-self:flex-start; border:1px solid #dde3ec; border-bottom-left-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+#chat-input-area { display:flex; padding:12px; background:#fff; border-top:1px solid #dde3ec; gap:8px; align-items:center; }
+#chat-input { flex:1; padding:10px 14px; border:1px solid #ccc; border-radius:20px; font-size:13px; outline:none; transition:border 0.2s; }
+#chat-input:focus { border-color:#1a56db; }
+#chat-send { background:#1a56db; color:#fff; border:none; padding:0 16px; height:36px; border-radius:18px; cursor:pointer; font-size:13px; font-weight:bold; transition:background 0.2s; }
+#chat-send:hover { background:#1544b0; }
+.typing-indicator { font-style:italic; color:#888; font-size:11px; align-self:flex-start; margin-left:4px; display:none; margin-top:-4px; }
+</style>
+<style id="ot-styles">
+#page-ot * {box-sizing:border-box;margin:0;padding:0}
+#page-ot body {font-family:Arial,sans-serif;font-size:14px;background:#f5f6fa;color:#1a1a2e;padding:20px}
+#page-ot .wrap {max-width:1140px;margin:0 auto}
+#page-ot h1 {font-size:20px;font-weight:700;margin-bottom:4px}
+#page-ot .sub {font-size:13px;color:#666;margin-bottom:16px}
+#page-ot .rule-bar {display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:9px 14px;font-size:12px;color:#555;margin-bottom:16px;flex-wrap:wrap}
+#page-ot .rule-bar span {display:flex;align-items:center;gap:5px}
+#page-ot .dot {width:8px;height:8px;border-radius:50%;flex-shrink:0}
+#page-ot .sec-title {font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;margin-top:18px}
+#page-ot .sec-title:first-child {margin-top:0}
+#page-ot .card {background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:14px 18px;margin-bottom:14px}
+#page-ot label {font-size:12px;color:#666;display:block;margin-bottom:3px}
+#page-ot input, #page-ot select {width:100%;font-size:13px;padding:6px 9px;border:1px solid #ccc;border-radius:5px;font-family:Arial,sans-serif}
+#page-ot input:focus, #page-ot select:focus {outline:none;border-color:#3a86ff}
+#page-ot .grid2 {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#page-ot .grid3 {display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+#page-ot .grid5 {display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+#page-ot .grid6 {display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+#page-ot .metric-card {background:#f8f9fc;border:1px solid #e8e8e8;border-radius:7px;padding:12px 10px;text-align:center}
+#page-ot .metric-label {font-size:11px;color:#888;margin-bottom:4px}
+#page-ot .metric-value {font-size:20px;font-weight:700;color:#1a1a2e}
+#page-ot .metric-sub {font-size:10px;color:#aaa;margin-top:2px}
+#page-ot .ok {color:#276221}.warn{color:#9c5700}.danger{color:#c00}.info{color:#1F3864}
+#page-ot .divider {height:1px;background:#e8e8e8;margin:20px 0}
+#page-ot .section-divider {height:2px;background:linear-gradient(90deg,#e0e0e0,transparent);margin:24px 0 18px}
+#page-ot .btn {cursor:pointer;padding:9px 28px;font-size:14px;font-weight:700;border-radius:6px;background:#1F3864;border:none;color:#fff}
+#page-ot .btn:hover {background:#2a4d8f}
+#page-ot .badge {display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+#page-ot .badge-ok {background:#c6efce;color:#276221}
+#page-ot .badge-warn {background:#ffeb9c;color:#9c5700}
+#page-ot .badge-danger {background:#ffc7ce;color:#9c0006}
+#page-ot .badge-info {background:#d9eaf7;color:#1F3864}
+#page-ot .badge-gray {background:#e8e8e8;color:#555}
+#page-ot .badge-mti {background:#fff3d4;color:#7a4300}
+#page-ot .badge-lb {background:#f0e8ff;color:#3C3489}
+#page-ot table {width:100%;border-collapse:collapse;font-size:13px}
+#page-ot th {font-weight:700;color:#555;text-align:left;padding:7px 9px;border-bottom:2px solid #e0e0e0;background:#fafafa;white-space:nowrap}
+#page-ot td {padding:6px 9px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+#page-ot td input {padding:3px 7px;font-size:12px;text-align:right;border:1px solid #ddd;border-radius:4px;width:110px}
+#page-ot .verdict-box {border-radius:8px;padding:16px 18px;margin-top:14px;border:1.5px solid #e0e0e0;background:#fff}
+#page-ot .verdict-title {font-size:14px;font-weight:700;margin-bottom:8px}
+#page-ot .verdict-detail {font-size:13px;color:#555;line-height:1.8}
+#page-ot .opt-box {background:#f0f7ff;border:1.5px solid #b8d4f0;border-radius:8px;padding:14px 16px;margin-top:12px}
+#page-ot .opt-title {font-size:12px;font-weight:700;color:#1F3864;margin-bottom:8px}
+#page-ot .opt-row {display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+#page-ot .opt-chip {background:#1F3864;color:#fff;border-radius:5px;padding:3px 10px;font-size:12px;font-weight:700}
+#page-ot .opt-chip.alt {background:#e8f0fb;color:#1F3864;border:1px solid #b8d4f0}
+#page-ot .info-note {background:#f0f4ff;border-radius:5px;padding:7px 11px;font-size:12px;color:#555;margin-top:10px}
+#page-ot .group-header {background:#f0f4ff;border-left:3px solid #1F3864;padding:6px 12px;font-size:12px;font-weight:700;color:#1F3864;margin-bottom:0}
+#page-ot .group-header-lb {background:#f5f0ff;border-left:3px solid #7F77DD;padding:6px 12px;font-size:12px;font-weight:700;color:#3C3489;margin-bottom:0}
+#page-ot .group-header-mti {background:#fff8e8;border-left:3px solid #BA7517;padding:6px 12px;font-size:12px;font-weight:700;color:#633806;margin-bottom:0}
+#page-ot .overlap-badge {display:inline-block;background:#e8e0ff;color:#3C3489;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px}
+#page-ot .gantt-row {display:flex;align-items:center;margin-bottom:5px;gap:8px}
+#page-ot .gantt-label {font-size:11px;font-weight:700;color:#333;min-width:80px;text-align:right;flex-shrink:0}
+#page-ot .gantt-track {flex:1;background:#f0f0f0;border-radius:4px;height:22px;position:relative;min-width:200px}
+#page-ot .gantt-seg {position:absolute;height:100%;display:flex;align-items:center;padding:0 5px;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden}
+#page-ot .gantt-section-label {font-size:10px;font-weight:700;color:#888;margin-left:88px;margin-bottom:3px;margin-top:8px;text-transform:uppercase;letter-spacing:.05em}
+#page-ot .gantt-legend {margin-left:88px;margin-top:8px;font-size:11px;color:#888;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+#page-ot .gantt-legend span {display:flex;align-items:center;gap:4px}
+#page-ot footer {text-align:center;font-size:11px;color:#bbb;margin-top:28px;padding-top:14px;border-top:1px solid #eee}
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="spinner"></div><p>Loading dashboard...</p></div>
+<div id="error-banner"></div>
+
+<nav class="top-nav">
+  <span class="brand">SPX Express · Inbound</span>
+  <div class="nav-tab active" id="nav-dashboard" onclick="switchPage('dashboard')">Dashboard</div>
+  <div class="nav-tab" id="nav-ot" onclick="switchPage('ot')">OT Est.</div>
+</nav>
+
+<!-- PAGE: DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="header">
+    <div class="title-area"><h1>Inbound &amp; Putaway Dashboard</h1><span class="live-badge">LIVE</span></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="sync-info" id="sync-time">Syncing...</span>
+      <button class="refresh-btn" onclick="loadData()">&#x21bb; Refresh</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:20px;padding:10px 12px 10px;align-items:flex-start;">
+    <div class="section" style="flex:0 0 52%;min-width:0;"><div class="tbl-scroll"><table id="catTable"><tr><td style="padding:14px;color:#888;text-align:left">Loading...</td></tr></table></div></div>
+    <div class="section" style="flex:1 1 0;min-width:0;min-height:200px;"><div class="daily-title">DAILY DATA</div><div class="tbl-scroll"><table id="dailyTable"><tr><td style="padding:14px;color:#888;text-align:left">Loading...</td></tr></table></div><div style="height:8px"></div></div>
+  </div>
+  <div class="section section-full">
+    <div class="chart-toolbar">
+      <span style="font-size:14px;font-weight:700;color:#0f2044;letter-spacing:.3px;">HOURLY VOLUME</span>
+      <label for="dateSelect">Date:</label>
+      <select id="dateSelect" onchange="onDateChange()"><option>Loading...</option></select>
+    </div>
+    <div style="position:relative;padding:6px 14px 0;"><div class="chart-wrap"><canvas id="hourlyChart"></canvas></div></div>
+    <div class="legend-row" style="padding:8px 14px 10px;">
+      <span class="li"><span class="ld" style="background:#e8a200"></span>Received (Q)</span>
+      <span class="li"><span class="ld" style="background:#1a56db"></span>Putaway (Q)</span>
+    </div>
+  </div>
+  <div class="section section-full" id="ltChartSection">
+    <div class="daily-title" style="padding-bottom:4px;">LEADTIME (based on Quantity and Weight)</div>
+    <div class="lt-tab-bar">
+      <div class="lt-tab active" id="ltTabCat" onclick="ltSetView('cat')">By Category</div>
+      <div class="lt-tab" id="ltTabDay" onclick="ltSetView('day')">By Date</div>
+      <div class="lt-date-filter" id="ltDateFilter"><label for="ltDateSelect">Date:</label><select id="ltDateSelect" onchange="ltRender()"><option>Loading…</option></select></div>
+    </div>
+    <div class="lt-chart-outer"><div class="lt-chart-wrap" id="ltChartWrap"><canvas id="ltChart"></canvas></div></div>
+    <div class="lt-legend">
+      <span class="li"><span class="ld" style="background:#e8a200"></span>Avg LT Received</span>
+      <span class="li"><span class="ld" style="background:#1a56db"></span>Avg LT Put-Away</span>
+      <span class="li"><span class="ld" style="background:#5db07e;opacity:.8"></span>Received Qty (label = Weight)</span>
+      <span class="li"><span style="display:inline-block;width:18px;height:0;border-top:2px solid #e53e3e;margin-bottom:2px;"></span>&nbsp;24h Threshold</span>
+    </div>
+  </div>
+  <div style="padding:12px 12px 10px;">
+    <div class="section"><div class="daily-title">DETAILED DATA</div>
+      <div style="display:flex;justify-content:center;padding:0 16px 10px;">
+        <div style="overflow-y:auto;overflow-x:auto;max-height:500px;width:fit-content;max-width:100%;">
+          <table id="detailTable" style="width:auto;min-width:1200px;"><tr><td style="padding:14px;color:#888;text-align:left">Loading...</td></tr></table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="floatTip" style="display:none;position:fixed;pointer-events:none;background:rgba(20,20,20,0.92);color:#fff;border-radius:6px;padding:10px 14px;font-size:12px;line-height:1.75;min-width:210px;max-width:260px;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,0.45);"></div>
+  <button id="chat-btn" onclick="toggleChat()">&#x1F4AC;</button>
+  <div id="chat-window">
+    <div id="chat-header"><span>&#x1F916; Mia - AI Assistant</span><div class="chat-actions"><span class="chat-action-btn" onclick="toggleChat()">&#8722;</span><span class="chat-action-btn" onclick="toggleChat()">&#215;</span></div></div>
+    <div id="chat-messages"><div class="msg bot">Chào bạn, mình là Mia - Trợ lý AI tại Warehouse VNS. Mình có thể giúp gì cho bạn hôm nay?</div></div>
+    <div class="typing-indicator" id="chat-typing">Đợi Mia xíu...</div>
+    <div id="chat-input-area"><input type="text" id="chat-input" placeholder="Hỏi về tình hình hiện tại..." onkeypress="handleChatKey(event)"><button id="chat-send" onclick="sendChatMessage()">Gửi</button></div>
+  </div>
+</div>
+
+<!-- PAGE: OT ESTIMATOR -->
+<div class="page" id="page-ot">
+  <div class="ot-wrap">
+<div class="wrap">
+<h1>Inbound OT Calculator</h1>
+<p class="sub">SPX Express v8 · Dual shift · MTI · Label/Bundle · OT tối ưu</p>
+
+<div class="rule-bar">
+  <span><div class="dot" style="background:#276221"></div>Không OT</span>
+  <span><div class="dot" style="background:#1F3864"></div>OT tối ưu ≤ 3h</span>
+  <span><div class="dot" style="background:#c00"></div>Vượt OT cap</span>
+  <span><div class="dot" style="background:#BA7517"></div>MTI (rate −30%)</span>
+  <span><div class="dot" style="background:#7F77DD"></div>Label / Bundle (no dock)</span>
+</div>
+
+<!-- ── SHIFT SETUP ── -->
+<div class="sec-title">Ca làm việc</div>
+<div class="card">
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px">
+    <div style="border-right:1px solid #eee;padding-right:20px">
+      <div style="font-size:12px;font-weight:700;color:#1F3864;margin-bottom:10px">CA 1 — 09:00 đến 18:00</div>
+      <div class="grid2">
+        <div><label>HC đi làm</label><input type="number" id="s1_total" value="9" min="0" max="50" onchange="updateNote()"></div>
+        <div><label>HC đứng dock</label><input type="number" id="s1_dock_hc" value="5" min="0" max="50" onchange="updateNote()"></div>
+      </div>
+    </div>
+    <div style="border-right:1px solid #eee;padding-right:20px">
+      <div style="font-size:12px;font-weight:700;color:#0F6E56;margin-bottom:10px">CA 2 — 11:00 đến 20:00</div>
+      <div class="grid2">
+        <div><label>HC đi làm</label><input type="number" id="s2_total" value="8" min="0" max="50" onchange="updateNote()"></div>
+        <div><label>HC đứng dock</label><input type="number" id="s2_dock_hc" value="4" min="0" max="50" onchange="updateNote()"></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:10px">CHUNG</div>
+      <div class="grid3">
+        <div><label>Dock available</label><input type="number" id="dock_avail" value="6" min="1" max="30" onchange="updateNote()"></div>
+        <div><label>Giờ hiện tại</label><input type="number" id="cur_h" value="15" min="0" max="23" step="0.5" onchange="updateNote()"></div>
+        <div><label>HC Label/Bundle</label><input type="number" id="lb_hc" value="3" min="1" max="20"></div>
+      </div>
+    </div>
+  </div>
+  <div class="info-note" id="shiftNote"></div>
+</div>
+
+<!-- ── PENDING TABLE ── -->
+<div class="sec-title">Items pending thực tế</div>
+<div class="card" style="overflow-x:auto">
+  <table>
+    <thead><tr>
+      <th>Category</th><th>Loại</th><th>Meaning</th>
+      <th style="text-align:right">Rate (i/p/h)</th>
+      <th style="text-align:right">Dock</th>
+      <th style="text-align:right">Items pending ★</th>
+    </tr></thead>
+    <tbody id="pendingTable"></tbody>
+    <tfoot><tr>
+      <td colspan="5" style="font-weight:700;padding:8px 9px">Tổng</td>
+      <td style="text-align:right;font-weight:700;padding:8px 9px" id="totalDisp">—</td>
+    </tr></tfoot>
+  </table>
+</div>
+
+<button class="btn" onclick="calculate()">Tính toán →</button>
+
+<!-- ── RESULTS ── -->
+<div id="results" style="display:none">
+  <div class="divider"></div>
+
+  <div class="sec-title">Tổng quan</div>
+  <div id="summaryCards"></div>
+
+  <div class="sec-title" style="margin-top:16px">Timeline xử lý (Gantt)</div>
+  <div class="card"><div id="ganttChart"></div></div>
+
+  <div class="sec-title" style="margin-top:16px">Chi tiết scheduling</div>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>Category</th><th>Loại</th>
+        <th style="text-align:right">Items</th>
+        <th style="text-align:right">Rate</th>
+        <th style="text-align:right">Bắt đầu</th>
+        <th style="text-align:right">Kết thúc</th>
+        <th style="text-align:right">Thời gian</th>
+        <th>Trạng thái</th>
+      </tr></thead>
+      <tbody id="detailTable"></tbody>
+    </table>
+  </div>
+
+  <div id="verdictSection"></div>
+</div>
+
+
+</div>
+
+<script>
+const OT_CAP    = 3;
+const MTI_RATE  = 0.70;
+
+// ── Category definitions ────────────────────────────────────────────────────
+const RECV_CATS = [
+  {code:'CE',      group:'inbound', meaning:'Gia dụng',                manhour:1, hc:1, items:300,  dock:1},
+  {code:'Grocery', group:'inbound', meaning:'Sữa, Thức ăn chó mèo',   manhour:4, hc:2, items:2000, dock:1},
+  {code:'HA',      group:'inbound', meaning:'Gia dụng',                manhour:4, hc:1, items:400,  dock:1},
+  {code:'HB',      group:'inbound', meaning:'Health Beauty',            manhour:1, hc:2, items:9000, dock:1},
+  {code:'HC',      group:'inbound', meaning:'Healthcare',               manhour:5, hc:1, items:10000,dock:1},
+  {code:'HL',      group:'inbound', meaning:'Home living',              manhour:4, hc:1, items:400,  dock:1},
+  {code:'MKB',     group:'inbound', meaning:'Mom & Kids, Tã',           manhour:1, hc:1, items:1500, dock:1},
+  {code:'MT',      group:'inbound', meaning:'Điện thoại (HV)',          manhour:1, hc:1, items:200,  dock:1},
+  {code:'CE',      group:'mti',     meaning:'Gia dụng',                manhour:1, hc:1, items:300,  dock:1, mtiKey:'CE_MTI'},
+  {code:'Grocery', group:'mti',     meaning:'Sữa, Thức ăn chó mèo',   manhour:4, hc:2, items:2000, dock:1, mtiKey:'Grocery_MTI'},
+  {code:'HA',      group:'mti',     meaning:'Gia dụng',                manhour:4, hc:1, items:400,  dock:1, mtiKey:'HA_MTI'},
+  {code:'HB',      group:'mti',     meaning:'Health Beauty',            manhour:1, hc:2, items:9000, dock:1, mtiKey:'HB_MTI'},
+  {code:'HC',      group:'mti',     meaning:'Healthcare',               manhour:5, hc:1, items:10000,dock:1, mtiKey:'HC_MTI'},
+  {code:'HL',      group:'mti',     meaning:'Home living',              manhour:4, hc:1, items:400,  dock:1, mtiKey:'HL_MTI'},
+  {code:'MKB',     group:'mti',     meaning:'Mom & Kids, Tã',           manhour:1, hc:1, items:1500, dock:1, mtiKey:'MKB_MTI'},
+  {code:'MT',      group:'mti',     meaning:'Điện thoại (HV)',          manhour:1, hc:1, items:200,  dock:1, mtiKey:'MT_MTI'},
+];
+RECV_CATS.forEach(c => {
+  const base = c.items / (c.manhour * c.hc);
+  c.rate = c.group === 'mti' ? base * MTI_RATE : base;
+  c.uid = c.mtiKey || c.code;
+});
+
+const LB_CATS = [
+  {code:'Label',       group:'lb', meaning:'Dán tem SKU đè UPC',       manhour:1, hc:1, items:1000, dock:0},
+  {code:'Bundle',      group:'lb', meaning:'Ghép items thành combo',    manhour:1, hc:1, items:500,  dock:0},
+  {code:'Rã+Label',    group:'lb', meaning:'Rã combo → label từng cái', manhour:1, hc:2, items:1500, dock:0},
+  {code:'Rã+Bundle',   group:'lb', meaning:'Rã combo → ghép combo mới', manhour:1, hc:2, items:800,  dock:0},
+];
+LB_CATS.forEach(c => { c.rate = c.items / (c.manhour * c.hc); c.uid = c.code; });
+
+const ALL_CATS = [...RECV_CATS, ...LB_CATS];
+const RECV_BASE = RECV_CATS.reduce((s,c)=>s+c.items,0);
+
+// Colors: inbound=blue family, mti=amber, lb=purple
+const CAT_STYLE = {
+  inbound: {colors:['#378ADD','#1D9E75','#BA7517','#D4537E','#7F77DD','#639922','#D85A30','#888780'],
+            bgs:   ['#ddeeff','#d4f0e6','#faeeda','#fce8ef','#eeedfe','#eaf3de','#faeae7','#f0f0f0'],
+            txts:  ['#0C447C','#085041','#633806','#4B1528','#26215C','#173404','#4A1B0C','#444']},
+  mti:    {colors:['#BA7517','#854F0B','#EF9F27','#633806','#BA7517','#854F0B','#EF9F27','#633806'],
+            bgs:  ['#fff3d4','#faeeda','#fef4e0','#fff8ec','#fff3d4','#faeeda','#fef4e0','#fff8ec'],
+            txts: ['#633806','#412402','#7a4300','#412402','#633806','#412402','#7a4300','#412402']},
+  lb:     {colors:['#7F77DD','#534AB7','#3C3489','#AFA9EC'],
+            bgs:  ['#eeedfe','#d8d4f8','#c4bef4','#f0eeff'],
+            txts: ['#26215C','#26215C','#26215C','#26215C']},
+};
+function catStyle(c, field){
+  const g = c.group;
+  const groupCats = g==='lb' ? LB_CATS : RECV_CATS.filter(x=>x.group===g);
+  const idx = groupCats.findIndex(x=>(x.mtiKey||x.code)===(c.mtiKey||c.code));
+  const arr = CAT_STYLE[g][field];
+  return arr[idx % arr.length] || arr[0];
+}
+
+// ── Build pending table ─────────────────────────────────────────────────────
+(function(){
+  const tb = document.getElementById('pendingTable');
+
+  // Group header: Inbound
+  tb.innerHTML += `<tr><td colspan="6" class="group-header">Inbound thường</td></tr>`;
+  RECV_CATS.filter(c=>c.group==='inbound').forEach((c,i) => {
+    const gi = RECV_CATS.indexOf(c);
+    const def = Math.round((c.items/RECV_BASE)*70000);
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-gray" style="font-size:10px">Inbound</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right">${c.dock}</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="${def}" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+
+  // Group header: MTI
+  tb.innerHTML += `<tr><td colspan="6" class="group-header-mti">MTI — Move Transfer Inbound (rate −30% so với Inbound thường)</td></tr>`;
+  RECV_CATS.filter(c=>c.group==='mti').forEach(c => {
+    const gi = RECV_CATS.indexOf(c);
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-mti" style="font-size:10px">MTI</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right">${c.dock}</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="0" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+
+  // Group header: Label/Bundle
+  tb.innerHTML += `<tr><td colspan="6" class="group-header-lb">Label / Bundle — không dùng dock · team riêng · chạy song song</td></tr>`;
+  LB_CATS.forEach((c,li) => {
+    const gi = RECV_CATS.length + li;
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-lb" style="font-size:10px">L/B</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right;color:#aaa">—</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="0" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+})();
+
+function updateTotal(){
+  let s=0; ALL_CATS.forEach((_,i)=>{s+=parseFloat(document.getElementById('p_'+i).value||0);});
+  document.getElementById('totalDisp').textContent=Math.round(s).toLocaleString();
+}
+updateTotal();
+
+function updateNote(){
+  const cur   = parseFloat(document.getElementById('cur_h').value)||0;
+  const s1total = parseInt(document.getElementById('s1_total').value)||0;
+  const s2total = parseInt(document.getElementById('s2_total').value)||0;
+  const lbHCNote = parseInt(document.getElementById('lb_hc').value)||0;
+  const beforeOverlap = cur < 11;
+  const inOverlapNote = cur >= 11 && cur < 18;
+  const afterS1Note   = cur >= 18;
+  const dockNote = beforeOverlap ? s1dh : inOverlapNote ? s1dh+s2dh : s2dh;
+  const totalNote= afterS1Note ? s2total : inOverlapNote ? s1total+s2total : s1total;
+  const poolNote2= Math.max(0, totalNote - dockNote - lbHCNote);
+  const overlap  = beforeOverlap ? `Chỉ Ca 1: ${s1dh} dock HC`
+                 : inOverlapNote  ? `Ca 1+2 overlap: ${s1dh}+${s2dh}=${dockNote} dock HC`
+                 : `Chỉ Ca 2: ${s2dh} dock HC`;
+  document.getElementById('shiftNote').textContent =
+    `${overlap} · ${lbHCNote} LB HC · Pool dự phòng: ${poolNote2} người · Ca 1 OT đến 21:00 · Ca 2 OT đến 23:00.`;
+}
+updateNote();
+
+// ── Scheduler ───────────────────────────────────────────────────────────────
+function runSched(jobs, totalHC, dockAvail, startT, useDock){
+  const state = jobs.map(j=>({
+    ...j, remaining:j.pending, started:false, done:false,
+    startT:null, endT:null, hcNow:0, segments:[]
+  }));
+  state.sort((a,b)=>a.rate-b.rate);
+  let freeHC=totalHC, freeDock=useDock?dockAvail:9999, t=startT, iter=0;
+
+  const active=()=>state.filter(s=>s.started&&!s.done);
+  const queued=()=>state.filter(s=>!s.started&&!s.done&&s.remaining>0.001);
+
+  function adv(nT){
+    const dt=nT-t; if(dt<0.00001) return;
+    active().forEach(s=>{
+      s.remaining=Math.max(0,s.remaining-s.rate*s.hcNow*dt);
+      if(s.segments.length) s.segments[s.segments.length-1].endT=nT;
+    });
+    t=nT;
+  }
+  function assign(){
+    for(const s of queued()){
+      const dNeed=useDock?s.dock:0;
+      if(freeDock>=dNeed&&freeHC>=1){
+        const hu=Math.max(1,Math.min(freeHC,Math.ceil(s.remaining/s.rate)));
+        s.hcNow=hu; freeHC-=hu; freeDock-=dNeed;
+        s.started=true; s.startT=t;
+        s.segments.push({startT:t,endT:null,hc:hu});
+      }
+    }
+    if(freeHC>0){
+      const run=active().sort((a,b)=>(b.remaining/b.rate)-(a.remaining/a.rate));
+      for(const s of run){
+        if(freeHC<=0) break;
+        if(s.segments.length) s.segments[s.segments.length-1].endT=t;
+        s.hcNow+=freeHC; freeHC=0;
+        s.segments.push({startT:t,endT:null,hc:s.hcNow});
+      }
+    }
+  }
+  assign();
+  while(iter++<800){
+    const act=active(); if(!act.length) break;
+    const evs=act.map(s=>({s,finT:t+s.remaining/(s.rate*s.hcNow)}));
+    const nT=Math.min(...evs.map(e=>e.finT));
+    if(nT>startT+48) break;
+    adv(nT);
+    evs.filter(e=>Math.abs(e.finT-nT)<0.0001).forEach(e=>{
+      e.s.done=true; e.s.endT=t;
+      const last=e.s.segments[e.s.segments.length-1];
+      if(last&&last.endT===null) last.endT=t;
+      freeHC+=e.s.hcNow; freeDock+=useDock?e.s.dock:0; e.s.hcNow=0;
+    });
+    assign();
+  }
+  state.forEach(s=>{
+    const last=s.segments[s.segments.length-1];
+    if(last&&last.endT===null) last.endT=t;
+    if(!s.endT&&s.done) s.endT=t;
+  });
+  return state.filter(s=>s.startT!==null);
+}
+
+function getFinish(jobs,hc,dock,startT,useDock){
+  if(!jobs.length) return startT;
+  const s=runSched(jobs,hc,dock,startT,useDock);
+  return s.length?Math.max(...s.map(x=>x.endT)):startT;
+}
+
+function findOptOT(jobs,totalHC,dock,shiftEnd,useDock){
+  if(!jobs.length) return {hcOT:0,finishT:shiftEnd,otH:0,feasible:true,extra:0};
+  const otDL=shiftEnd+OT_CAP;
+  for(let h=1;h<=totalHC;h++){
+    const f=getFinish(jobs,h,dock,shiftEnd,useDock);
+    if(f<=otDL) return {hcOT:h,finishT:f,otH:f-shiftEnd,feasible:true,extra:0};
+  }
+  const f=getFinish(jobs,totalHC,dock,shiftEnd,useDock);
+  return {hcOT:totalHC,finishT:f,otH:f-shiftEnd,feasible:false,extra:0};
+}
+
+function getRemainingAt(jobs,sched,shiftEnd){
+  return jobs.map(j=>{
+    const s=sched.find(x=>x.code===j.code);
+    if(!s) return {...j};
+    let proc=0;
+    s.segments.forEach(seg=>{
+      const se=Math.min(seg.endT||shiftEnd,shiftEnd);
+      if(se>seg.startT) proc+=s.rate*seg.hc*(se-seg.startT);
+    });
+    return {...j,pending:Math.max(0,j.pending-proc)};
+  }).filter(j=>j.pending>0.01);
+}
+
+function mergeShiftOT(shiftSched,otSched,shiftEnd){
+  return shiftSched.map(ss=>{
+    const otS=otSched.find(x=>x.code===ss.code);
+    const clips=ss.segments.map(seg=>({
+      startT:seg.startT, endT:Math.min(seg.endT||shiftEnd,shiftEnd), hc:seg.hc
+    })).filter(s=>s.endT>s.startT);
+    if(otS) return {...ss,endT:otS.endT,segments:[...clips,...otS.segments]};
+    return {...ss,segments:clips};
+  });
+}
+
+// ── Gantt ────────────────────────────────────────────────────────────────────
+function fmt(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return `${hh}:${String(mm).padStart(2,'0')}`;}
+
+function ganttRows(scheduled, curH, span, dlP, otP, catsRef){
+  return scheduled.map(s=>{
+    const c = catsRef.find(x=>(x.uid||x.code)===s.code) || catsRef[0];
+    const bg  = catStyle(c,'bgs');
+    const col = catStyle(c,'colors');
+    const txt = catStyle(c,'txts');
+    const dispCode = c.mtiKey ? c.code : s.code;
+    let segs='';
+    s.segments.forEach(seg=>{
+      if(!seg.endT||seg.endT<=seg.startT) return;
+      const l=((seg.startT-curH)/span*100).toFixed(2);
+      const w=((seg.endT-seg.startT)/span*100).toFixed(2);
+      segs+=`<div class="gantt-seg" style="left:${l}%;width:${w}%;background:${bg};
+        border-top:0.5px solid ${col};border-bottom:0.5px solid ${col};
+        border-left:${seg.startT===s.startT?'2px':'0px'} solid ${col};
+        border-right:${seg.endT===s.endT?'2px':'0px'} solid ${col};color:${txt}">
+        ${parseFloat(w)>5?seg.hc+'p':''}
+      </div>`;
+    });
+    return `<div class="gantt-row">
+      <div class="gantt-label">${dispCode}</div>
+      <div class="gantt-track">
+        <div style="position:absolute;left:${dlP}%;right:0;top:0;bottom:0;background:rgba(220,140,0,.09)"></div>
+        <div style="position:absolute;left:${otP}%;right:0;top:0;bottom:0;background:rgba(200,0,0,.09)"></div>
+        <div style="position:absolute;left:${dlP}%;top:-3px;bottom:-3px;width:2px;background:#e6a817;opacity:.8"></div>
+        <div style="position:absolute;left:${otP}%;top:-3px;bottom:-3px;width:2px;background:#c00;opacity:.8"></div>
+        ${segs}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MAIN CALCULATE ────────────────────────────────────────────────────────────
+function calculate(){
+  const cur    = parseFloat(document.getElementById('cur_h').value)||0;
+  const dock   = parseInt(document.getElementById('dock_avail').value)||1;
+  const s1dh   = parseInt(document.getElementById('s1_dock_hc').value)||0;
+  const s2dh   = parseInt(document.getElementById('s2_dock_hc').value)||0;
+  const lbHC   = parseInt(document.getElementById('lb_hc').value)||1;
+
+  const inOverlap = cur>=11&&cur<18;
+  const afterS1   = cur>=18;
+  const dockHC    = afterS1 ? s2dh : inOverlap ? s1dh+s2dh : s1dh;
+  const totalOnDuty = afterS1 ? parseInt(document.getElementById('s2_total').value)||0
+                    : inOverlap ? (parseInt(document.getElementById('s1_total').value)||0)+(parseInt(document.getElementById('s2_total').value)||0)
+                    : parseInt(document.getElementById('s1_total').value)||0;
+  // HC pool = người đi làm nhưng không đứng dock và không làm L/B
+  const poolHC    = Math.max(0, totalOnDuty - dockHC - lbHC);
+  const shiftEnd  = afterS1 ? 20 : 18;
+  const otDL      = shiftEnd + OT_CAP;
+  const remainH   = Math.max(0, shiftEnd-cur);
+
+  // Split jobs — use uid as unique scheduler key
+  const recvJobs = RECV_CATS.map((c,i)=>({
+    ...c,
+    code: c.uid,
+    pending: parseFloat(document.getElementById('p_'+i).value)||0
+  })).filter(j=>j.pending>0);
+  const lbJobs = LB_CATS.map((c,i)=>({
+    ...c,
+    pending: parseFloat(document.getElementById('p_'+(RECV_CATS.length+i)).value)||0
+  })).filter(j=>j.pending>0);
+
+  if(!recvJobs.length&&!lbJobs.length){alert('Nhập ít nhất 1 category!');return;}
+
+  // ── Run receiving scheduler ──
+  let recvSched=[], recvOptResult=null, recvAllFinish=null;
+  let recvLastFinish=cur, recvNeedOT=false;
+
+  if(recvJobs.length){
+    const shiftSched = runSched(recvJobs,dockHC,dock,cur,true);
+    recvLastFinish   = Math.max(...shiftSched.map(s=>s.endT));
+    recvNeedOT       = recvLastFinish>shiftEnd;
+    if(!recvNeedOT){
+      recvSched=shiftSched;
+    } else {
+      const remJobs   = getRemainingAt(recvJobs,shiftSched,shiftEnd);
+      recvOptResult   = findOptOT(remJobs,dockHC,dock,shiftEnd,true);
+      recvAllFinish   = getFinish(remJobs,dockHC,dock,shiftEnd,true);
+      const otSched   = runSched(remJobs,recvOptResult.hcOT,dock,shiftEnd,true);
+      recvSched       = mergeShiftOT(shiftSched,otSched,shiftEnd);
+      recvLastFinish  = Math.max(...recvSched.map(s=>s.endT));
+    }
+  }
+
+  // ── Run label/bundle scheduler ──
+  let lbSched=[], lbOptResult=null, lbAllFinish=null;
+  let lbLastFinish=cur, lbNeedOT=false;
+
+  if(lbJobs.length){
+    const shiftSched = runSched(lbJobs,lbHC,9999,cur,false);
+    lbLastFinish     = Math.max(...shiftSched.map(s=>s.endT));
+    lbNeedOT         = lbLastFinish>shiftEnd;
+    if(!lbNeedOT){
+      lbSched=shiftSched;
+    } else {
+      const remJobs = getRemainingAt(lbJobs,shiftSched,shiftEnd);
+      lbOptResult   = findOptOT(remJobs,lbHC,9999,shiftEnd,false);
+      lbAllFinish   = getFinish(remJobs,lbHC,9999,shiftEnd,false);
+      const otSched = runSched(remJobs,lbOptResult.hcOT,9999,shiftEnd,false);
+      lbSched       = mergeShiftOT(shiftSched,otSched,shiftEnd);
+      lbLastFinish  = Math.max(...lbSched.map(s=>s.endT));
+    }
+  }
+
+  const overallFinish = Math.max(recvLastFinish,lbLastFinish,cur);
+  const recvOT        = Math.max(0,recvLastFinish-shiftEnd);
+  const lbOT          = Math.max(0,lbLastFinish-shiftEnd);
+  const overallOT     = Math.max(recvOT,lbOT);
+  const overCap       = overallOT>OT_CAP;
+
+    // ── Summary cards ──
+  document.getElementById('summaryCards').innerHTML=`<div class="grid6">
+    <div class="metric-card"><div class="metric-label">Giờ còn lại</div><div class="metric-value ${remainH<=1?'danger':remainH<=2?'warn':'ok'}">${remainH.toFixed(1)}h</div></div>
+    <div class="metric-card"><div class="metric-label">Dock HC${inOverlap?'<span class="overlap-badge">OL</span>':''}</div><div class="metric-value">${dockHC}</div><div class="metric-sub">${dock} dock avail · pool ${poolHC}</div></div>
+    <div class="metric-card"><div class="metric-label">HC Label/Bundle</div><div class="metric-value">${lbHC}</div><div class="metric-sub">no dock</div></div>
+    <div class="metric-card"><div class="metric-label">HC Pool (spare)</div><div class="metric-value ${poolHC>0?'info':''}">${poolHC}</div><div class="metric-sub">có thể support OT</div></div>
+    <div class="metric-card"><div class="metric-label">Recv xong lúc</div><div class="metric-value ${recvOT>OT_CAP?'danger':recvOT>0?'warn':'ok'}">${recvJobs.length?fmt(recvLastFinish):'—'}</div></div>
+    <div class="metric-card"><div class="metric-label">L/B xong lúc</div><div class="metric-value ${lbOT>OT_CAP?'danger':lbOT>0?'warn':'ok'}">${lbJobs.length?fmt(lbLastFinish):'—'}</div></div>
+  </div>`;
+
+  // ── Gantt ──
+  const allSched  = [...recvSched,...lbSched];
+  const ganttEnd  = Math.max(overallFinish,otDL);
+  const span      = ganttEnd-cur;
+  const tick      = span>8?2:span>4?1:0.5;
+  let axis='';
+  for(let k=0;k<=span+0.01;k+=tick)
+    axis+=`<div style="position:absolute;left:${(k/span*100).toFixed(1)}%;font-size:10px;color:#aaa;transform:translateX(-50%)">${fmt(cur+k)}</div>`;
+  const dlP  = ((shiftEnd-cur)/span*100).toFixed(2);
+  const otP  = ((otDL-cur)/span*100).toFixed(2);
+
+  let ganttHtml = `<div style="position:relative;height:18px;margin-left:88px;margin-bottom:4px">${axis}</div>`;
+  if(recvSched.length){
+    ganttHtml += `<div class="gantt-section-label">Inbound / MTI</div>`;
+    ganttHtml += ganttRows(recvSched, cur, span, dlP, otP, RECV_CATS);
+  }
+  if(lbSched.length){
+    ganttHtml += `<div class="gantt-section-label">Label / Bundle</div>`;
+    ganttHtml += ganttRows(lbSched, cur, span, dlP, otP, LB_CATS);
+  }
+  ganttHtml += `<div class="gantt-legend">
+    <span><span style="display:inline-block;width:12px;height:2px;background:#e6a817"></span>Deadline shift (${fmt(shiftEnd)})</span>
+    <span><span style="display:inline-block;width:12px;height:2px;background:#c00"></span>OT cap (${fmt(otDL)})</span>
+    <span><span style="display:inline-block;width:10px;height:10px;background:rgba(220,140,0,.18);border-radius:2px"></span>Vùng OT</span>
+    <span style="font-style:italic">Số trên thanh = HC phase đó</span>
+  </div>`;
+  document.getElementById('ganttChart').innerHTML = ganttHtml;
+
+  // ── Detail table ──
+  const allSorted=[...recvSched,...lbSched].sort((a,b)=>a.startT-b.startT);
+  let rows='';
+  allSorted.forEach(s=>{
+    const isOT=s.endT>shiftEnd, isOver=s.endT>otDL;
+    const cat = ALL_CATS.find(c=>(c.uid||c.code)===s.code) || {group:'inbound', code:s.code};
+    const job = [...recvJobs,...lbJobs].find(j=>j.code===s.code);
+    const dispCode = cat.mtiKey ? cat.code : s.code;
+    const typeBadge = cat.group==='mti' ? '<span class="badge badge-mti" style="font-size:10px">MTI</span>'
+                    : cat.group==='lb'  ? '<span class="badge badge-lb" style="font-size:10px">L/B</span>'
+                    : '<span class="badge badge-gray" style="font-size:10px">Recv</span>';
+    const badge = isOver ? '<span class="badge badge-danger">Vượt OT cap</span>'
+                : isOT   ? '<span class="badge badge-warn">Trong OT</span>'
+                         : '<span class="badge badge-ok">Trong shift</span>';
+    rows+=`<tr>
+      <td><strong>${dispCode}</strong></td>
+      <td>${typeBadge}</td>
+      <td style="text-align:right">${Math.round(job?.pending||0).toLocaleString()}</td>
+      <td style="text-align:right">${Math.round(s.rate)}</td>
+      <td style="text-align:right">${fmt(s.startT)}</td>
+      <td style="text-align:right;color:${isOver?'#c00':isOT?'#9c5700':'inherit'};font-weight:${isOT||isOver?700:400}">${fmt(s.endT)}</td>
+      <td style="text-align:right">${(s.endT-s.startT).toFixed(1)}h</td>
+      <td>${badge}</td>
+    </tr>`;
+  });
+  document.getElementById('detailTable').innerHTML=rows;
+
+  // ── Verdict (two blocks: recv + lb) ──
+  let verdictHtml='';
+
+  // Recv verdict
+  if(recvJobs.length){
+    if(!recvNeedOT){
+      verdictHtml+=`<div class="verdict-box" style="border-color:#276221;margin-bottom:10px">
+        <div class="verdict-title ok">✓ Inbound/MTI — Không cần OT</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(recvLastFinish)}</strong> — trước deadline ${fmt(shiftEnd)}.</div>
+      </div>`;
+    } else if(recvOptResult?.feasible){
+      const allHCOTh=Math.max(0,(recvAllFinish||shiftEnd)-shiftEnd);
+      const saved=Math.round(((dockHC*allHCOTh)-(recvOptResult.hcOT*recvOT))*10)/10;
+      verdictHtml+=`<div class="verdict-box" style="border-color:#1F3864;margin-bottom:10px">
+        <div class="verdict-title info">Inbound/MTI — ${recvOptResult.hcOT} dock HC OT trong ${recvOT.toFixed(1)}h</div>
+        <div class="verdict-detail">Giữ lại <strong>${recvOptResult.hcOT} dock HC</strong> sau ${fmt(shiftEnd)} · ${dockHC-recvOptResult.hcOT} người còn lại về đúng giờ · xong lúc <strong>${fmt(recvLastFinish)}</strong>.</div>
+        <div class="opt-box">
+          <div class="opt-title">So sánh phương án OT — Inbound/MTI</div>
+          <div class="opt-row"><span class="opt-chip">${recvOptResult.hcOT} HC</span><span style="font-size:12px;color:#555">×</span><span class="opt-chip">${recvOT.toFixed(1)}h</span><span style="font-size:12px;color:#555">= ${(recvOptResult.hcOT*recvOT).toFixed(1)} manhour</span><span class="badge badge-ok">Tối ưu</span></div>
+          <div class="opt-row"><span class="opt-chip alt">${dockHC} HC</span><span style="font-size:12px;color:#888">×</span><span class="opt-chip alt">${allHCOTh.toFixed(1)}h</span><span style="font-size:12px;color:#888">= ${(dockHC*allHCOTh).toFixed(1)} manhour · xong ${fmt(recvAllFinish)}</span></div>
+          <div style="margin-top:8px;font-size:12px;color:#555">Tiết kiệm: <strong style="color:#276221">${saved} manhour</strong> so với giữ hết ${dockHC} dock HC OT.</div>
+        </div>
+      </div>`;
+    } else {
+      verdictHtml+=`<div class="verdict-box" style="border-color:#c00;margin-bottom:10px">
+        <div class="verdict-title danger">✗ Inbound/MTI — Vượt OT cap ${OT_CAP}h</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(recvLastFinish)}</strong> — vượt ${(recvOT-OT_CAP).toFixed(1)}h. Cần tăng dock hoặc nhờ hỗ trợ.</div>
+      </div>`;
+    }
+  }
+
+  // LB verdict
+  if(lbJobs.length){
+    if(!lbNeedOT){
+      verdictHtml+=`<div class="verdict-box" style="border-color:#276221">
+        <div class="verdict-title ok">✓ Label/Bundle — Không cần OT</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(lbLastFinish)}</strong> — trước deadline ${fmt(shiftEnd)}.</div>
+      </div>`;
+    } else if(lbOptResult?.feasible){
+      const allHCOTh=Math.max(0,(lbAllFinish||shiftEnd)-shiftEnd);
+      const saved=Math.round(((lbHC*allHCOTh)-(lbOptResult.hcOT*lbOT))*10)/10;
+      verdictHtml+=`<div class="verdict-box" style="border-color:#7F77DD">
+        <div class="verdict-title" style="color:#3C3489">Label/Bundle — ${lbOptResult.hcOT} HC OT trong ${lbOT.toFixed(1)}h</div>
+        <div class="verdict-detail">Giữ lại <strong>${lbOptResult.hcOT} người</strong> sau ${fmt(shiftEnd)} · ${lbHC-lbOptResult.hcOT} người về đúng giờ · xong lúc <strong>${fmt(lbLastFinish)}</strong>.</div>
+        <div class="opt-box" style="background:#f5f0ff;border-color:#c4bef4">
+          <div class="opt-title" style="color:#3C3489">So sánh phương án OT — Label/Bundle</div>
+          <div class="opt-row"><span class="opt-chip" style="background:#7F77DD">${lbOptResult.hcOT} HC</span><span style="font-size:12px;color:#555">×</span><span class="opt-chip" style="background:#7F77DD">${lbOT.toFixed(1)}h</span><span style="font-size:12px;color:#555">= ${(lbOptResult.hcOT*lbOT).toFixed(1)} manhour</span><span class="badge badge-ok">Tối ưu</span></div>
+          <div class="opt-row"><span class="opt-chip alt">${lbHC} HC</span><span style="font-size:12px;color:#888">×</span><span class="opt-chip alt">${allHCOTh.toFixed(1)}h</span><span style="font-size:12px;color:#888">= ${(lbHC*allHCOTh).toFixed(1)} manhour · xong ${fmt(lbAllFinish)}</span></div>
+          <div style="margin-top:8px;font-size:12px;color:#555">Tiết kiệm: <strong style="color:#276221">${saved} manhour</strong>.</div>
+        </div>
+      </div>`;
+    } else {
+      verdictHtml+=`<div class="verdict-box" style="border-color:#c00">
+        <div class="verdict-title danger">✗ Label/Bundle — Vượt OT cap ${OT_CAP}h</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(lbLastFinish)}</strong> — vượt ${(lbOT-OT_CAP).toFixed(1)}h. Cần thêm HC.</div>
+      </div>`;
+    }
+  }
+
+    document.getElementById('verdictSection').innerHTML=verdictHtml;
+
+  // ── E2E Summary ──────────────────────────────────────────────────────────
+  const TARGET_1 = 20;   // target: xong trước 20h
+  const TARGET_2 = 21;   // fallback: cùng lắm 21h
+
+  const totalOTHC  = (recvJobs.length && recvNeedOT && recvOptResult ? recvOptResult.hcOT : 0)
+                   + (lbJobs.length   && lbNeedOT   && lbOptResult   ? lbOptResult.hcOT   : 0);
+  const totalOTHCMax = (recvJobs.length ? dockHC : 0) + (lbJobs.length ? lbHC : 0) + poolHC;
+  const e2eFinish  = Math.max(
+    recvJobs.length ? recvLastFinish : cur,
+    lbJobs.length   ? lbLastFinish   : cur
+  );
+  const e2eOTHours = Math.max(0, e2eFinish - shiftEnd);
+
+  // Status
+  const e2eOk1 = e2eFinish <= TARGET_1;
+  const e2eOk2 = e2eFinish <= TARGET_2;
+  const e2eBorderColor = e2eOk1 ? '#276221' : e2eOk2 ? '#e6a817' : '#c00';
+  const e2eStatusIcon  = e2eOk1 ? '✓' : e2eOk2 ? '⚠' : '✗';
+  const e2eStatusClass = e2eOk1 ? 'ok' : e2eOk2 ? 'warn' : 'danger';
+  const e2eStatusText  = e2eOk1
+    ? `Xong lúc ${fmt(e2eFinish)} — trước ${TARGET_1}:00. Đạt mục tiêu.`
+    : e2eOk2
+    ? `Xong lúc ${fmt(e2eFinish)} — trễ so với ${TARGET_1}:00 nhưng vẫn trong khung ${TARGET_2}:00.`
+    : `Xong lúc ${fmt(e2eFinish)} — vượt cả ${TARGET_2}:00. Cần xem xét thêm nguồn lực.`;
+
+  // Breakdown rows
+  const recvOTHC = recvJobs.length && recvNeedOT && recvOptResult ? recvOptResult.hcOT : 0;
+  const lbOTHC   = lbJobs.length   && lbNeedOT   && lbOptResult   ? lbOptResult.hcOT   : 0;
+
+  const recvOTRow = recvJobs.length ? `
+    <tr>
+      <td>Inbound / MTI</td>
+      <td style="text-align:right">${recvNeedOT ? recvOTHC+' dock HC' : '—'}</td>
+      <td style="text-align:right">${recvNeedOT ? recvOT.toFixed(1)+'h' : '—'}</td>
+      <td style="text-align:right;font-weight:700">${fmt(recvLastFinish)}</td>
+      <td style="text-align:right">${recvNeedOT?'<span class="badge badge-warn">OT</span>':'<span class="badge badge-ok">Trong shift</span>'}</td>
+    </tr>` : '';
+
+  const lbOTRow = lbJobs.length ? `
+    <tr>
+      <td>Label / Bundle</td>
+      <td style="text-align:right">${lbNeedOT ? lbOTHC+' HC' : '—'}</td>
+      <td style="text-align:right">${lbNeedOT ? lbOT.toFixed(1)+'h' : '—'}</td>
+      <td style="text-align:right;font-weight:700">${fmt(lbLastFinish)}</td>
+      <td style="text-align:right">${lbNeedOT?'<span class="badge badge-warn">OT</span>':'<span class="badge badge-ok">Trong shift</span>'}</td>
+    </tr>` : '';
+
+  const e2eHTML = `
+  <div style="margin-top:16px;border:2px solid ${e2eBorderColor};border-radius:10px;background:#fff;overflow:hidden">
+    <div style="background:${e2eOk1?'#f0fff4':e2eOk2?'#fffbec':'#fff5f5'};padding:14px 18px;border-bottom:1px solid #e8e8e8">
+      <div style="font-size:15px;font-weight:700;color:${e2eOk1?'#276221':e2eOk2?'#9c5700':'#c00'};margin-bottom:4px">
+        ${e2eStatusIcon} E2E Summary — Tổng nhu cầu OT
+      </div>
+      <div style="font-size:13px;color:#555">${e2eStatusText}</div>
+    </div>
+    <div style="padding:14px 18px">
+      <table style="margin-bottom:14px">
+        <thead><tr>
+          <th>Nhóm</th>
+          <th style="text-align:right">HC OT tối ưu</th>
+          <th style="text-align:right">Giờ OT</th>
+          <th style="text-align:right">Xong lúc</th>
+          <th style="text-align:right">Trạng thái</th>
+        </tr></thead>
+        <tbody>
+          ${recvOTRow}
+          ${lbOTRow}
+          <tr style="border-top:2px solid #e0e0e0;background:#f8f9fc">
+            <td><strong>Tổng cộng</strong></td>
+            <td style="text-align:right;font-weight:700;font-size:15px;color:#1F3864">${totalOTHC > 0 ? totalOTHC+' người OT' : '—'}</td>
+            <td style="text-align:right;font-weight:700">${e2eOTHours > 0 ? e2eOTHours.toFixed(1)+'h' : '—'}</td>
+            <td style="text-align:right;font-weight:700;font-size:15px;color:${e2eStatusClass==='ok'?'#276221':e2eStatusClass==='warn'?'#9c5700':'#c00'}">${fmt(e2eFinish)}</td>
+            <td style="text-align:right"><span class="badge ${e2eOk1?'badge-ok':e2eOk2?'badge-warn':'badge-danger'}" style="font-size:12px">${e2eOk1?'Đạt mục tiêu':e2eOk2?'Trong fallback':'Vượt cap'}</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div class="metric-card">
+          <div class="metric-label">Tổng HC OT cần</div>
+          <div class="metric-value info">${totalOTHC > 0 ? totalOTHC+' người' : 'Không cần'}</div>
+          <div class="metric-sub">${totalOTHCMax > 0 ? 'trên tổng '+totalOTHCMax+' HC available' : ''}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Hoàn thành lúc</div>
+          <div class="metric-value ${e2eStatusClass}">${fmt(e2eFinish)}</div>
+          <div class="metric-sub">mục tiêu ${TARGET_1}:00 · fallback ${TARGET_2}:00</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">OT kéo dài</div>
+          <div class="metric-value ${e2eOTHours===0?'ok':e2eOTHours<=1?'warn':'danger'}">${e2eOTHours > 0 ? e2eOTHours.toFixed(1)+'h' : '—'}</div>
+          <div class="metric-sub">sau deadline ${shiftEnd}:00</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('verdictSection').innerHTML += e2eHTML;
+  document.getElementById('results').style.display='block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+window.onload=()=>{ updateNote(); };
+</script>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<script>
+// PAGE SWITCHER
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.nav-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+
+<script>
+// DASHBOARD JS (verbatim from original)
+var volChartInst=null,hourlyChartInst=null,ALL_HOURLY=[],CURRENT_COLS=[],CURRENT_COLS_REV=[],DASHBOARD_TODAY="";
+function fmt(v){if(v===""||v===null||v===undefined)return"-";var n=parseFloat(String(v).replace(/,/g,""));if(isNaN(n))return String(v);return Math.round(n).toLocaleString();}
+function num(v){if(v===""||v===null||v===undefined)return null;var n=parseFloat(String(v).replace(/,/g,""));return isNaN(n)?null:n;}
+function buildCatTable(catData,today){var dateLabel=catData.dateVal||today,t=catData.totals,rows=catData.rows,ratioStr=String(t.ratio||"").trim(),pct;if(ratioStr&&ratioStr!=="0"&&ratioStr!=="0%"){pct=ratioStr.indexOf("%")>=0?ratioStr:ratioStr+"%";}else if(t.plan>0){pct=(Math.round(t.received/t.plan*1000)/10)+"%";}else{pct="&#8212;";}var h="<thead class='ch'><tr class='cat-date-row'><th class='sc'>"+dateLabel+"</th><th>"+t.sku.toLocaleString()+"</th><th>"+t.bulky.toLocaleString()+"</th><th>"+t.supplier.toLocaleString()+"</th><th>"+t.plan.toLocaleString()+"</th><th>"+t.arrived.toLocaleString()+"</th><th>"+t.received.toLocaleString()+"</th><th>"+t.put.toLocaleString()+"</th><th class='cat-pct'>Received: "+pct+"</th></tr><tr><th class='sc'>Category</th><th># SKU</th><th># Bulky</th><th># Supplier</th><th>Plan</th><th>Arrived</th><th>Received</th><th>Put</th><th style='min-width:170px'>Ratio Plan</th></tr></thead><tbody class='cb'>";rows.forEach(function(r){var ratio=parseFloat(r.ratio)||0,bw=Math.min(ratio,100).toFixed(1),done=ratio>=100;h+="<tr><td class='sc'>"+r.cat+"</td><td>"+r.sku.toLocaleString()+"</td><td>"+r.bulky.toLocaleString()+"</td><td>"+r.supplier.toLocaleString()+"</td><td>"+r.plan.toLocaleString()+"</td><td>"+r.arrived.toLocaleString()+"</td><td>"+r.received.toLocaleString()+"</td><td>"+r.put.toLocaleString()+"</td><td class='ratio-cell'><div class='ratio-wrap'><div class='bar-bg'><div class='bar-fill"+(done?" done":"")+"' style='width:"+bw+"%'></div></div><span class='ratio-lbl"+(done?" done":"")+"'>"+ratio+"%</span></div></td></tr>";});h+="</tbody>";document.getElementById("catTable").innerHTML=h;}
+function buildDailyTable(dailyData){if(!dailyData||!dailyData.length)return;var dr=dailyData[0],nc=dr.length,h="<thead class='dh'><tr><th class='sc'>Ngày</th>";for(var c=1;c<nc;c++)h+="<th class='"+(c===1?"tc":"")+"' style='min-width:88px;text-align:center'>"+(dr[c]||"")+"</th>";h+="</tr></thead><tbody class='db'>";for(var ri=1;ri<dailyData.length;ri++){if(!dailyData[ri])continue;var row=dailyData[ri];h+="<tr><td class='sc'>"+(row[0]||"")+"</td>";for(var c=1;c<nc;c++)h+="<td class='"+(c===1?"tc":"")+"'>"+fmt(row[c])+"</td>";h+="</tr>";}h+="</tbody>";document.getElementById("dailyTable").innerHTML=h;}
+function populateDateSelect(dates,today){var sel=document.getElementById("dateSelect");sel.innerHTML="";dates.slice(0,8).forEach(function(d){var opt=document.createElement("option");opt.value=d;opt.textContent=d;if(d===today)opt.selected=true;sel.appendChild(opt);});}
+function onDateChange(){var sel=document.getElementById("dateSelect").value,isToday=(sel===DASHBOARD_TODAY);CURRENT_COLS=ALL_HOURLY.filter(function(c){return c.date===sel;});buildHourlyChart(CURRENT_COLS,isToday);}
+function buildHourlyChart(cols,isToday){var rcols=cols.slice().reverse(),labels=rcols.map(function(c){return c.slot;}),recvQ=rcols.map(function(c){return c.recvQ||null;}),putQ=rcols.map(function(c){return c.putQ||null;});CURRENT_COLS_REV=rcols;if(hourlyChartInst){var oc=document.getElementById("hourlyChart");oc.onmouseleave=null;hourlyChartInst.destroy();}var nowIdx=-1;if(isToday){var nd=new Date(),nh=nd.getHours(),padH=function(h){return h<10?"0"+h:""+h;},nowSlot=padH(nh)+":00-"+padH(nh)+":59";for(var ni=0;ni<rcols.length;ni++){if(rcols[ni].slot===nowSlot){nowIdx=ni;break;}}if(nowIdx<0)nowIdx=rcols.length-1;}var linePlugin={id:"vline",afterDraw:function(chart){var ctx2=chart.ctx;if(nowIdx>=0){var nowMeta=chart.getDatasetMeta(0);for(var di=0;di<chart.data.datasets.length;di++){var m=chart.getDatasetMeta(di);if(m.data[nowIdx]){nowMeta=m;break;}}if(nowMeta.data[nowIdx]){var slotX=nowMeta.data[nowIdx].x,top=chart.chartArea.top,bot=chart.chartArea.bottom,right=chart.chartArea.right,nx;if(nowIdx+1<nowMeta.data.length&&nowMeta.data[nowIdx+1]){var nextX=nowMeta.data[nowIdx+1].x,nowMin=new Date().getMinutes();nx=slotX+(nextX-slotX)*(nowMin/60);}else{nx=slotX;}nx=Math.min(nx,right);ctx2.save();ctx2.setLineDash([6,4]);ctx2.strokeStyle="#e53e3e";ctx2.lineWidth=1.8;ctx2.beginPath();ctx2.moveTo(nx,top);ctx2.lineTo(nx,bot);ctx2.stroke();ctx2.setLineDash([]);ctx2.fillStyle="#e53e3e";var bw=36,bh=17;ctx2.fillRect(nx-bw/2,top-22,bw,bh);ctx2.fillStyle="#fff";ctx2.font="bold 9px Arial";ctx2.textAlign="center";ctx2.textBaseline="middle";ctx2.fillText("NOW",nx,top-22+bh/2);ctx2.restore();}}if(chart._hoverIdx===undefined||chart._hoverIdx<0)return;var meta=chart.getDatasetMeta(0);if(!meta.data[chart._hoverIdx])return;var x=meta.data[chart._hoverIdx].x;ctx2.save();ctx2.setLineDash([4,3]);ctx2.strokeStyle="rgba(0,0,0,0.18)";ctx2.lineWidth=1;ctx2.beginPath();ctx2.moveTo(x,chart.chartArea.top);ctx2.lineTo(x,chart.chartArea.bottom);ctx2.stroke();ctx2.restore();}};hourlyChartInst=new Chart(document.getElementById("hourlyChart").getContext("2d"),{type:"line",plugins:[linePlugin],data:{labels:labels,datasets:[{label:"Received (Q)",data:recvQ,borderColor:"#e8a200",backgroundColor:"rgba(232,162,0,0.08)",fill:true,tension:.3,pointRadius:2.5,pointBackgroundColor:"#e8a200",pointHoverRadius:4,borderWidth:2,spanGaps:false},{label:"Putaway (Q)",data:putQ,borderColor:"#1a56db",backgroundColor:"rgba(26,86,219,0.08)",fill:true,tension:.3,pointRadius:2.5,pointBackgroundColor:"#1a56db",pointHoverRadius:4,borderWidth:2,spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},onHover:function(evt,elements,chart){var canvas=document.getElementById("hourlyChart");if(elements&&elements.length){chart._hoverIdx=elements[0].index;canvas.style.cursor="crosshair";positionFloatTip(evt,elements[0].index,chart);}else{chart._hoverIdx=-1;canvas.style.cursor="";document.getElementById("floatTip").style.display="none";}chart.draw();},plugins:{legend:{display:false},tooltip:{enabled:false}},layout:{padding:{top:24}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:false},grid:{color:"rgba(0,0,0,0.04)"}},y:{ticks:{font:{size:9},callback:function(v){return v.toLocaleString();}},grid:{color:"rgba(0,0,0,0.04)"}}}}});document.getElementById("hourlyChart").onmouseleave=function(){document.getElementById("floatTip").style.display="none";if(hourlyChartInst){hourlyChartInst._hoverIdx=-1;hourlyChartInst.draw();}};}
+function positionFloatTip(evt,idx,chart){if(idx<0||idx>=CURRENT_COLS_REV.length)return;var tip=document.getElementById("floatTip"),c=CURRENT_COLS_REV[idx],catRows="",catKeys=Object.keys(c.catReceived).sort();if(catKeys.length){catRows+="<div style='font-size:10px;font-weight:700;color:#aaa;letter-spacing:.4px;text-transform:uppercase;margin:7px 0 3px'>Category received</div>";catKeys.forEach(function(k){catRows+="<div style='display:flex;justify-content:space-between;gap:16px;padding-left:8px'><span style='color:#ddd'>"+k+"</span><span style='font-weight:600'>"+c.catReceived[k].toLocaleString()+"</span></div>";});}tip.innerHTML="<div style='font-weight:700;font-size:12px;margin-bottom:18px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.2)'>"+c.slot+"</div>"+"<div style='font-size:10px;font-weight:700;color:#e8a200;letter-spacing:.4px;text-transform:uppercase;margin:5px 0 3px'>Received</div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>Quantity</span><span style='font-weight:600'>"+(c.recvQ?c.recvQ.toLocaleString():"-")+"</span></div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>Boxes</span><span style='font-weight:600'>"+(c.recvB?c.recvB.toLocaleString():"-")+"</span></div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>ASN</span><span style='font-weight:600'>"+(c.recvASN?c.recvASN.toLocaleString():"-")+"</span></div>"+catRows+"<div style='font-size:10px;font-weight:700;color:#6fa8e8;letter-spacing:.4px;text-transform:uppercase;margin:7px 0 3px'>Putaway</div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>Quantity</span><span style='font-weight:600'>"+(c.putQ?c.putQ.toLocaleString():"-")+"</span></div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>Boxes</span><span style='font-weight:600'>"+(c.putB?c.putB.toLocaleString():"-")+"</span></div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>ASN (Done)</span><span style='font-weight:600'>"+(c.putASN?c.putASN.toLocaleString():"-")+"</span></div>"+"<div style='font-size:10px;font-weight:700;color:#f87171;letter-spacing:.4px;text-transform:uppercase;margin:7px 0 3px'>Cumulative backlog</div>"+"<div style='display:flex;justify-content:space-between;gap:16px'><span style='color:#ddd'>Quantity</span><span style='font-weight:600;color:#f87171'>"+(c.cumulBacklog?c.cumulBacklog.toLocaleString():"-")+"</span></div>";tip.style.display="block";var nativeEvt=evt.native||evt,mx=nativeEvt.clientX||0,my=nativeEvt.clientY||0,tipW=tip.offsetWidth||260,tipH=tip.offsetHeight||320,pad=14,left=mx+pad,top=my-20;if(left+tipW>window.innerWidth-10)left=mx-tipW-pad;if(top+tipH>window.innerHeight-10)top=window.innerHeight-tipH-10;if(top<6)top=6;tip.style.left=left+"px";tip.style.top=top+"px";tip.style.right="auto";}
+function buildDetailTable(rows){if(!rows||rows.length<3)return;var h="<thead class='deth'><tr class='grp-head'><th class='sc' rowspan='2'>Ngày</th><th class='sc' rowspan='2' style='min-width:90px'>Category</th><th class='grp-recv' colspan='3'>Received</th><th class='grp-done' colspan='3'>Done Put-away</th><th class='grp-back' colspan='3'>Backlog Put-away</th><th rowspan='2' style='min-width:80px'>% Backlog</th></tr><tr class='col-head'><th class='grp-recv'>ASN</th><th>Box</th><th>Quantity</th><th class='grp-done'>ASN</th><th>Box</th><th>Quantity</th><th class='grp-back'>ASN</th><th>Box</th><th>Quantity</th></tr></thead><tbody class='detb'>";var lastDate="";for(var ri=3;ri<rows.length;ri++){var r=rows[ri],hasData=false;for(var ci=0;ci<r.length;ci++){if(r[ci]!==""&&r[ci]!==null){hasData=true;break;}}if(!hasData)continue;var dateVal=String(r[0]||"").trim(),cat=String(r[1]||"").trim(),pctRaw=r[11],pctStr=pctRaw!==""&&pctRaw!==null?(typeof pctRaw==="number"?(pctRaw*100).toFixed(2)+"%":String(pctRaw)):"0.00%";if(typeof pctRaw==="number"&&pctRaw<=1)pctStr=(pctRaw*100).toFixed(2)+"%";var pctNum=parseFloat(pctStr)||0,pctCls=pctNum>30?"pct-high":(pctNum>0?"pct-mid":"pct-zero");h+="<tr>";if(dateVal&&dateVal!==lastDate){h+="<td class='sc date-cell'>"+dateVal+"</td>";lastDate=dateVal;}else{h+="<td class='sc'></td>";}h+="<td class='sc'>"+cat+"</td><td class='grp-recv'>"+fmt(r[2])+"</td><td>"+fmt(r[3])+"</td><td>"+fmt(r[4])+"</td><td class='grp-done'>"+fmt(r[5])+"</td><td>"+fmt(r[6])+"</td><td>"+fmt(r[7])+"</td><td class='grp-back'>"+fmt(r[8])+"</td><td>"+fmt(r[9])+"</td><td>"+fmt(r[10])+"</td><td class='"+pctCls+"'>"+pctStr+"</td></tr>";}h+="</tbody>";document.getElementById("detailTable").innerHTML=h;}
+var LT_DATA=null,LT_VIEW="cat",ltChartInst=null;
+function ltToMinutes(v){if(v===null||v===undefined||v==="")return null;if(typeof v==="number")return v>0?v:null;if(typeof v==="string"){var isoMatch=v.match(/T(\d{2}):(\d{2}):(\d{2})/);if(isoMatch){var total=parseInt(isoMatch[1],10)*60+parseInt(isoMatch[2],10)+parseInt(isoMatch[3],10)/60;return total>0?total:null;}var parts=v.trim().split(":").map(Number);if(parts.length>=2&&!isNaN(parts[0])){var total2=parts[0]*60+parts[1]+(parts[2]||0)/60;return total2>0?total2:null;}}return null;}
+function ltFmtHour(v){if(v===null||v===undefined)return "N/A";var h=Math.floor(v/60),m=Math.round(v%60);return h+"h "+(m<10?"0":"")+m+"m";}
+var ltFmtMin=ltFmtHour;
+function ltInit(pivotData,receivedQty){LT_DATA=pivotData;LT_DATA.receivedQty=receivedQty||{};var sel=document.getElementById("ltDateSelect");sel.innerHTML="";pivotData.dates.forEach(function(d,i){var opt=document.createElement("option");opt.value=d;opt.textContent=d+" (D-"+(i+1)+")";sel.appendChild(opt);});ltSetView("cat");}
+function ltSetView(v){LT_VIEW=v;document.getElementById("ltTabCat").classList.toggle("active",v==="cat");document.getElementById("ltTabDay").classList.toggle("active",v==="day");document.getElementById("ltDateFilter").style.display=v==="cat"?"flex":"none";ltRender();}
+function ltRender(){if(!LT_DATA)return;LT_VIEW==="cat"?ltRenderByCat():ltRenderByDay();}
+function ltRenderByCat(){var selDate=document.getElementById("ltDateSelect").value,cats=LT_DATA.categories,rqMap=LT_DATA.receivedQty[selDate]||{},labels=cats.map(function(c){return c.cat;}),ltReceive=cats.map(function(c){var d=c.dates[selDate];return d?ltToMinutes(d.ltReceive):null;}),ltDTS=cats.map(function(c){var d=c.dates[selDate];return d?ltToMinutes(d.ltDTS):null;}),weight=cats.map(function(c){var d=c.dates[selDate];return d?d.weight:null;}),recvQty=cats.map(function(c){return rqMap[c.cat]||null;});ltDrawChart(labels,ltReceive,ltDTS,recvQty,weight,"cat");}
+function ltRenderByDay(){var dates=LT_DATA.dates,cats=LT_DATA.categories,labels=dates.map(function(d,i){return d+" (D-"+(i+1)+")";});function avgForDate(fn){return dates.map(function(d){var vals=cats.map(function(c){return fn(c,d);}).filter(function(v){return v!==null;});return vals.length?Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length):null;});}var ltReceive=avgForDate(function(c,d){return c.dates[d]?ltToMinutes(c.dates[d].ltReceive):null;}),ltDTS=avgForDate(function(c,d){return c.dates[d]?ltToMinutes(c.dates[d].ltDTS):null;}),recvQty=dates.map(function(d){var rqMap=LT_DATA.receivedQty[d]||{},total=Object.keys(rqMap).reduce(function(s,k){return s+(rqMap[k]||0);},0);return total>0?total:null;}),weight=dates.map(function(d){var vals=cats.map(function(c){return c.dates[d]?c.dates[d].weight:null;}).filter(function(v){return v!==null;});return vals.length?Math.round(vals.reduce(function(a,b){return a+b;},0)*10)/10:null;});ltDrawChart(labels,ltReceive,ltDTS,recvQty,weight,"day");}
+var LT_THRESHOLD_MIN=1440,ltThresholdPlugin={id:"ltThreshold",afterDraw:function(chart){var yT=chart.scales["yT"];if(!yT)return;if(LT_THRESHOLD_MIN<yT.min||LT_THRESHOLD_MIN>yT.max)return;var y=yT.getPixelForValue(LT_THRESHOLD_MIN),x0=chart.chartArea.left,x1=chart.chartArea.right,ctx2=chart.ctx;ctx2.save();ctx2.beginPath();ctx2.moveTo(x0,y);ctx2.lineTo(x1,y);ctx2.strokeStyle="#e53e3e";ctx2.lineWidth=1.5;ctx2.stroke();ctx2.fillStyle="#e53e3e";ctx2.font="bold 10px Arial";ctx2.textAlign="right";ctx2.textBaseline="bottom";ctx2.fillText("24h threshold",x1-2,y-3);ctx2.restore();}};
+function ltDrawChart(labels,ltReceive,ltDTS,recvQty,weight,mode){if(ltChartInst){ltChartInst.destroy();ltChartInst=null;}document.getElementById("ltChartWrap").style.width="100%";var ctx=document.getElementById("ltChart").getContext("2d");ltChartInst=new Chart(ctx,{plugins:[ltThresholdPlugin,ChartDataLabels],data:{labels:labels,datasets:[{type:"bar",label:"Received Qty",data:recvQty,backgroundColor:"rgba(93,176,126,0.68)",borderColor:"#5db07e",borderWidth:1,borderRadius:3,barPercentage:0.45,categoryPercentage:0.7,yAxisID:"yW",order:3,datalabels:{display:function(ctx){var idx=ctx.dataIndex;return weight[idx]!=null&&weight[idx]>0;},anchor:"end",align:function(ctx){var meta=ctx.chart.getDatasetMeta(ctx.datasetIndex),bar=meta.data[ctx.dataIndex];if(!bar)return"bottom";return Math.abs(bar.base-bar.y)<28?"top":"bottom";},offset:function(ctx){var meta=ctx.chart.getDatasetMeta(ctx.datasetIndex),bar=meta.data[ctx.dataIndex];if(!bar)return 4;return Math.abs(bar.base-bar.y)<28?2:4;},color:function(ctx){var meta=ctx.chart.getDatasetMeta(ctx.datasetIndex),bar=meta.data[ctx.dataIndex];if(!bar)return"#1a5c35";return Math.abs(bar.base-bar.y)<28?"#0d3d22":"#1a5c35";},font:{size:12,weight:"bold"},formatter:function(v,ctx){var idx=ctx.dataIndex,w=weight[idx];return w!=null?(Math.round(w*10)/10):"";}}}},{type:"line",label:"Avg LT Received",data:ltReceive,borderColor:"#e8a200",backgroundColor:"rgba(232,162,0,0.07)",borderWidth:2.5,segment:{borderDash:function(){return[6,3];}},pointRadius:3,pointBackgroundColor:"#e8a200",pointHoverRadius:5,fill:false,tension:0.3,spanGaps:true,yAxisID:"yT",order:1,datalabels:{display:false}},{type:"line",label:"Avg LT Put-Away",data:ltDTS,borderColor:"#1a56db",backgroundColor:"rgba(26,86,219,0.07)",borderWidth:2.5,segment:{borderDash:function(){return[6,3];}},pointRadius:3,pointBackgroundColor:"#1a56db",pointHoverRadius:5,fill:false,tension:0.3,spanGaps:true,yAxisID:"yT",order:2,datalabels:{display:false}}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){var v=ctx.raw;if(v===null||v===undefined)return null;if(ctx.dataset.yAxisID==="yT")return ctx.dataset.label+": "+ltFmtMin(v);var idx=ctx.dataIndex,w=weight[idx],qtyStr=Math.round(v).toLocaleString(),wStr=w!=null?" | Weight: "+(Math.round(w*10)/10):"";return"Received Qty: "+qtyStr+wStr;}}}},scales:{x:{ticks:{font:{size:13,weight:"500"},maxRotation:30,autoSkip:false,color:"#333"},grid:{color:"rgba(0,0,0,0.04)"}},yT:{type:"linear",position:"left",title:{display:true,text:"Leadtime (h)",font:{size:11},color:"#888"},ticks:{font:{size:10},color:"#888",callback:function(v){var h=Math.floor(v/60),m=Math.round(v%60);return h+"h"+(m?(m<10?"0":"")+m+"m":"");}},grid:{color:"rgba(0,0,0,0.06)"}},yW:{type:"linear",position:"right",title:{display:true,text:"Received Qty",font:{size:11},color:"#888"},ticks:{font:{size:10},color:"#888"},grid:{display:false}}}}});}
+function loadData(){document.getElementById("loading").style.display="flex";document.getElementById("error-banner").style.display="none";google.script.run.withSuccessHandler(function(raw){try{var d=JSON.parse(raw);document.getElementById("sync-time").textContent="Synced: "+d.syncTime;DASHBOARD_TODAY=d.today;if(d.catData&&d.catData.rows&&d.catData.rows.length)buildCatTable(d.catData,d.today);buildDailyTable(d.daily);if(d.detailed&&d.detailed.length)buildDetailTable(d.detailed);if(d.hourlyData&&d.hourlyData.cols&&d.hourlyData.cols.length){ALL_HOURLY=d.hourlyData.cols;populateDateSelect(d.hourlyData.dates,d.today);onDateChange();}if(d.pivotData&&d.pivotData.dates&&d.pivotData.dates.length){var receivedQty={},lastDetailDate="";if(d.detailed&&d.detailed.length){for(var ri=3;ri<d.detailed.length;ri++){var dr=d.detailed[ri],dDate=String(dr[0]||"").trim(),dCat=String(dr[1]||"").trim(),dQty=parseFloat(String(dr[4]||"0").replace(/,/g,""))||0;if(dDate)lastDetailDate=dDate;else dDate=lastDetailDate;if(!dDate||!dCat)continue;var parts=dDate.split("/"),shortDate=parts.length===3?(parseInt(parts[1],10)+"/"+parseInt(parts[0],10)):dDate;if(!receivedQty[shortDate])receivedQty[shortDate]={};receivedQty[shortDate][dCat]=(receivedQty[shortDate][dCat]||0)+dQty;}}ltInit(d.pivotData,receivedQty);}}catch(e){showError("Parse error: "+e.message);}document.getElementById("loading").style.display="none";}).withFailureHandler(function(err){showError("Failed: "+(err.message||err));document.getElementById("loading").style.display="none";}).getData();}
+function showError(msg){var b=document.getElementById("error-banner");b.textContent="Error: "+msg;b.style.display="block";}
+function toggleChat(){var win=document.getElementById("chat-window"),btn=document.getElementById("chat-btn");if(win.style.display==="flex"){win.style.display="none";btn.style.display="flex";}else{win.style.display="flex";btn.style.display="none";document.getElementById("chat-input").focus();}}
+function handleChatKey(e){if(e.key==="Enter")sendChatMessage();}
+function sendChatMessage(){var input=document.getElementById("chat-input"),text=input.value.trim();if(!text)return;appendMessage("user",text);input.value="";var typing=document.getElementById("chat-typing");typing.style.display="block";scrollToBottom();google.script.run.withSuccessHandler(function(response){typing.style.display="none";appendMessage("bot",response);}).withFailureHandler(function(error){typing.style.display="none";appendMessage("bot","Lỗi kết nối: "+error.message);}).askGemini(text);}
+function formatBotResponse(text){text=text.replace(/^###\s+(.+)$/gm,'<div style="font-weight:700;color:#033294;font-size:13px;margin:8px 0 3px;">$1</div>');text=text.replace(/^##\s+(.+)$/gm,'<div style="font-weight:700;color:#033294;font-size:14px;margin:8px 0 3px;">$1</div>');text=text.replace(/^#\s+(.+)$/gm,'<div style="font-weight:700;color:#033294;font-size:15px;margin:10px 0 4px;">$1</div>');text=text.replace(/\*\*(.*?)\*\*/g,'<strong style="font-weight:700;color:#033294;">$1</strong>');var lines=text.split("
+"),result=[],inList=false;for(var i=0;i<lines.length;i++){var line=lines[i].trim();if(line.startsWith("* ")||line.startsWith("- ")){if(!inList){result.push('<ul style="margin:4px 0 4px 16px;padding-left:0;">');inList=true;}result.push('<li style="margin-bottom:4px;">'+line.substring(2)+"</li>");}else{if(inList){result.push("</ul>");inList=false;}if(line===""){result.push('<div style="height:6px;"></div>');}else if(line.startsWith("<div")){result.push(line);}else if(line.endsWith(":")&&line.length<80&&!line.startsWith("•")){result.push('<div style="font-weight:700;color:#033294;font-size:13px;margin:8px 0 3px;">'+line+'</div>');}else{result.push('<div style="line-height:1.5;">'+line+"</div>");}}}if(inList)result.push("</ul>");return result.join("");}
+function appendMessage(sender,text){var msgs=document.getElementById("chat-messages"),div=document.createElement("div");div.className="msg "+sender;div.innerHTML=sender==="bot"?formatBotResponse(text):text.replace(/
+/g,"<br>");msgs.appendChild(div);scrollToBottom();}
+function scrollToBottom(){var msgs=document.getElementById("chat-messages");msgs.scrollTop=msgs.scrollHeight;}
+loadData();
+setInterval(loadData,10*60*1000);
+</script>
+
+<script>
+// OT ESTIMATOR JS
+const OT_CAP    = 3;
+const MTI_RATE  = 0.70;
+
+// ── Category definitions ────────────────────────────────────────────────────
+const RECV_CATS = [
+  {code:'CE',      group:'inbound', meaning:'Gia dụng',                manhour:1, hc:1, items:300,  dock:1},
+  {code:'Grocery', group:'inbound', meaning:'Sữa, Thức ăn chó mèo',   manhour:4, hc:2, items:2000, dock:1},
+  {code:'HA',      group:'inbound', meaning:'Gia dụng',                manhour:4, hc:1, items:400,  dock:1},
+  {code:'HB',      group:'inbound', meaning:'Health Beauty',            manhour:1, hc:2, items:9000, dock:1},
+  {code:'HC',      group:'inbound', meaning:'Healthcare',               manhour:5, hc:1, items:10000,dock:1},
+  {code:'HL',      group:'inbound', meaning:'Home living',              manhour:4, hc:1, items:400,  dock:1},
+  {code:'MKB',     group:'inbound', meaning:'Mom & Kids, Tã',           manhour:1, hc:1, items:1500, dock:1},
+  {code:'MT',      group:'inbound', meaning:'Điện thoại (HV)',          manhour:1, hc:1, items:200,  dock:1},
+  {code:'CE',      group:'mti',     meaning:'Gia dụng',                manhour:1, hc:1, items:300,  dock:1, mtiKey:'CE_MTI'},
+  {code:'Grocery', group:'mti',     meaning:'Sữa, Thức ăn chó mèo',   manhour:4, hc:2, items:2000, dock:1, mtiKey:'Grocery_MTI'},
+  {code:'HA',      group:'mti',     meaning:'Gia dụng',                manhour:4, hc:1, items:400,  dock:1, mtiKey:'HA_MTI'},
+  {code:'HB',      group:'mti',     meaning:'Health Beauty',            manhour:1, hc:2, items:9000, dock:1, mtiKey:'HB_MTI'},
+  {code:'HC',      group:'mti',     meaning:'Healthcare',               manhour:5, hc:1, items:10000,dock:1, mtiKey:'HC_MTI'},
+  {code:'HL',      group:'mti',     meaning:'Home living',              manhour:4, hc:1, items:400,  dock:1, mtiKey:'HL_MTI'},
+  {code:'MKB',     group:'mti',     meaning:'Mom & Kids, Tã',           manhour:1, hc:1, items:1500, dock:1, mtiKey:'MKB_MTI'},
+  {code:'MT',      group:'mti',     meaning:'Điện thoại (HV)',          manhour:1, hc:1, items:200,  dock:1, mtiKey:'MT_MTI'},
+];
+RECV_CATS.forEach(c => {
+  const base = c.items / (c.manhour * c.hc);
+  c.rate = c.group === 'mti' ? base * MTI_RATE : base;
+  c.uid = c.mtiKey || c.code;
+});
+
+const LB_CATS = [
+  {code:'Label',       group:'lb', meaning:'Dán tem SKU đè UPC',       manhour:1, hc:1, items:1000, dock:0},
+  {code:'Bundle',      group:'lb', meaning:'Ghép items thành combo',    manhour:1, hc:1, items:500,  dock:0},
+  {code:'Rã+Label',    group:'lb', meaning:'Rã combo → label từng cái', manhour:1, hc:2, items:1500, dock:0},
+  {code:'Rã+Bundle',   group:'lb', meaning:'Rã combo → ghép combo mới', manhour:1, hc:2, items:800,  dock:0},
+];
+LB_CATS.forEach(c => { c.rate = c.items / (c.manhour * c.hc); c.uid = c.code; });
+
+const ALL_CATS = [...RECV_CATS, ...LB_CATS];
+const RECV_BASE = RECV_CATS.reduce((s,c)=>s+c.items,0);
+
+// Colors: inbound=blue family, mti=amber, lb=purple
+const CAT_STYLE = {
+  inbound: {colors:['#378ADD','#1D9E75','#BA7517','#D4537E','#7F77DD','#639922','#D85A30','#888780'],
+            bgs:   ['#ddeeff','#d4f0e6','#faeeda','#fce8ef','#eeedfe','#eaf3de','#faeae7','#f0f0f0'],
+            txts:  ['#0C447C','#085041','#633806','#4B1528','#26215C','#173404','#4A1B0C','#444']},
+  mti:    {colors:['#BA7517','#854F0B','#EF9F27','#633806','#BA7517','#854F0B','#EF9F27','#633806'],
+            bgs:  ['#fff3d4','#faeeda','#fef4e0','#fff8ec','#fff3d4','#faeeda','#fef4e0','#fff8ec'],
+            txts: ['#633806','#412402','#7a4300','#412402','#633806','#412402','#7a4300','#412402']},
+  lb:     {colors:['#7F77DD','#534AB7','#3C3489','#AFA9EC'],
+            bgs:  ['#eeedfe','#d8d4f8','#c4bef4','#f0eeff'],
+            txts: ['#26215C','#26215C','#26215C','#26215C']},
+};
+function catStyle(c, field){
+  const g = c.group;
+  const groupCats = g==='lb' ? LB_CATS : RECV_CATS.filter(x=>x.group===g);
+  const idx = groupCats.findIndex(x=>(x.mtiKey||x.code)===(c.mtiKey||c.code));
+  const arr = CAT_STYLE[g][field];
+  return arr[idx % arr.length] || arr[0];
+}
+
+// ── Build pending table ─────────────────────────────────────────────────────
+(function(){
+  const tb = document.getElementById('pendingTable');
+
+  // Group header: Inbound
+  tb.innerHTML += `<tr><td colspan="6" class="group-header">Inbound thường</td></tr>`;
+  RECV_CATS.filter(c=>c.group==='inbound').forEach((c,i) => {
+    const gi = RECV_CATS.indexOf(c);
+    const def = Math.round((c.items/RECV_BASE)*70000);
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-gray" style="font-size:10px">Inbound</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right">${c.dock}</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="${def}" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+
+  // Group header: MTI
+  tb.innerHTML += `<tr><td colspan="6" class="group-header-mti">MTI — Move Transfer Inbound (rate −30% so với Inbound thường)</td></tr>`;
+  RECV_CATS.filter(c=>c.group==='mti').forEach(c => {
+    const gi = RECV_CATS.indexOf(c);
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-mti" style="font-size:10px">MTI</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right">${c.dock}</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="0" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+
+  // Group header: Label/Bundle
+  tb.innerHTML += `<tr><td colspan="6" class="group-header-lb">Label / Bundle — không dùng dock · team riêng · chạy song song</td></tr>`;
+  LB_CATS.forEach((c,li) => {
+    const gi = RECV_CATS.length + li;
+    tb.innerHTML += `<tr>
+      <td><strong>${c.code}</strong></td>
+      <td><span class="badge badge-lb" style="font-size:10px">L/B</span></td>
+      <td style="color:#888;font-size:12px">${c.meaning}</td>
+      <td style="text-align:right">${Math.round(c.rate).toLocaleString()}</td>
+      <td style="text-align:right;color:#aaa">—</td>
+      <td style="text-align:right"><input type="number" id="p_${gi}" value="0" min="0" onchange="updateTotal()"></td>
+    </tr>`;
+  });
+})();
+
+function updateTotal(){
+  let s=0; ALL_CATS.forEach((_,i)=>{s+=parseFloat(document.getElementById('p_'+i).value||0);});
+  document.getElementById('totalDisp').textContent=Math.round(s).toLocaleString();
+}
+updateTotal();
+
+function updateNote(){
+  const cur   = parseFloat(document.getElementById('cur_h').value)||0;
+  const s1total = parseInt(document.getElementById('s1_total').value)||0;
+  const s2total = parseInt(document.getElementById('s2_total').value)||0;
+  const lbHCNote = parseInt(document.getElementById('lb_hc').value)||0;
+  const beforeOverlap = cur < 11;
+  const inOverlapNote = cur >= 11 && cur < 18;
+  const afterS1Note   = cur >= 18;
+  const dockNote = beforeOverlap ? s1dh : inOverlapNote ? s1dh+s2dh : s2dh;
+  const totalNote= afterS1Note ? s2total : inOverlapNote ? s1total+s2total : s1total;
+  const poolNote2= Math.max(0, totalNote - dockNote - lbHCNote);
+  const overlap  = beforeOverlap ? `Chỉ Ca 1: ${s1dh} dock HC`
+                 : inOverlapNote  ? `Ca 1+2 overlap: ${s1dh}+${s2dh}=${dockNote} dock HC`
+                 : `Chỉ Ca 2: ${s2dh} dock HC`;
+  document.getElementById('shiftNote').textContent =
+    `${overlap} · ${lbHCNote} LB HC · Pool dự phòng: ${poolNote2} người · Ca 1 OT đến 21:00 · Ca 2 OT đến 23:00.`;
+}
+updateNote();
+
+// ── Scheduler ───────────────────────────────────────────────────────────────
+function runSched(jobs, totalHC, dockAvail, startT, useDock){
+  const state = jobs.map(j=>({
+    ...j, remaining:j.pending, started:false, done:false,
+    startT:null, endT:null, hcNow:0, segments:[]
+  }));
+  state.sort((a,b)=>a.rate-b.rate);
+  let freeHC=totalHC, freeDock=useDock?dockAvail:9999, t=startT, iter=0;
+
+  const active=()=>state.filter(s=>s.started&&!s.done);
+  const queued=()=>state.filter(s=>!s.started&&!s.done&&s.remaining>0.001);
+
+  function adv(nT){
+    const dt=nT-t; if(dt<0.00001) return;
+    active().forEach(s=>{
+      s.remaining=Math.max(0,s.remaining-s.rate*s.hcNow*dt);
+      if(s.segments.length) s.segments[s.segments.length-1].endT=nT;
+    });
+    t=nT;
+  }
+  function assign(){
+    for(const s of queued()){
+      const dNeed=useDock?s.dock:0;
+      if(freeDock>=dNeed&&freeHC>=1){
+        const hu=Math.max(1,Math.min(freeHC,Math.ceil(s.remaining/s.rate)));
+        s.hcNow=hu; freeHC-=hu; freeDock-=dNeed;
+        s.started=true; s.startT=t;
+        s.segments.push({startT:t,endT:null,hc:hu});
+      }
+    }
+    if(freeHC>0){
+      const run=active().sort((a,b)=>(b.remaining/b.rate)-(a.remaining/a.rate));
+      for(const s of run){
+        if(freeHC<=0) break;
+        if(s.segments.length) s.segments[s.segments.length-1].endT=t;
+        s.hcNow+=freeHC; freeHC=0;
+        s.segments.push({startT:t,endT:null,hc:s.hcNow});
+      }
+    }
+  }
+  assign();
+  while(iter++<800){
+    const act=active(); if(!act.length) break;
+    const evs=act.map(s=>({s,finT:t+s.remaining/(s.rate*s.hcNow)}));
+    const nT=Math.min(...evs.map(e=>e.finT));
+    if(nT>startT+48) break;
+    adv(nT);
+    evs.filter(e=>Math.abs(e.finT-nT)<0.0001).forEach(e=>{
+      e.s.done=true; e.s.endT=t;
+      const last=e.s.segments[e.s.segments.length-1];
+      if(last&&last.endT===null) last.endT=t;
+      freeHC+=e.s.hcNow; freeDock+=useDock?e.s.dock:0; e.s.hcNow=0;
+    });
+    assign();
+  }
+  state.forEach(s=>{
+    const last=s.segments[s.segments.length-1];
+    if(last&&last.endT===null) last.endT=t;
+    if(!s.endT&&s.done) s.endT=t;
+  });
+  return state.filter(s=>s.startT!==null);
+}
+
+function getFinish(jobs,hc,dock,startT,useDock){
+  if(!jobs.length) return startT;
+  const s=runSched(jobs,hc,dock,startT,useDock);
+  return s.length?Math.max(...s.map(x=>x.endT)):startT;
+}
+
+function findOptOT(jobs,totalHC,dock,shiftEnd,useDock){
+  if(!jobs.length) return {hcOT:0,finishT:shiftEnd,otH:0,feasible:true,extra:0};
+  const otDL=shiftEnd+OT_CAP;
+  for(let h=1;h<=totalHC;h++){
+    const f=getFinish(jobs,h,dock,shiftEnd,useDock);
+    if(f<=otDL) return {hcOT:h,finishT:f,otH:f-shiftEnd,feasible:true,extra:0};
+  }
+  const f=getFinish(jobs,totalHC,dock,shiftEnd,useDock);
+  return {hcOT:totalHC,finishT:f,otH:f-shiftEnd,feasible:false,extra:0};
+}
+
+function getRemainingAt(jobs,sched,shiftEnd){
+  return jobs.map(j=>{
+    const s=sched.find(x=>x.code===j.code);
+    if(!s) return {...j};
+    let proc=0;
+    s.segments.forEach(seg=>{
+      const se=Math.min(seg.endT||shiftEnd,shiftEnd);
+      if(se>seg.startT) proc+=s.rate*seg.hc*(se-seg.startT);
+    });
+    return {...j,pending:Math.max(0,j.pending-proc)};
+  }).filter(j=>j.pending>0.01);
+}
+
+function mergeShiftOT(shiftSched,otSched,shiftEnd){
+  return shiftSched.map(ss=>{
+    const otS=otSched.find(x=>x.code===ss.code);
+    const clips=ss.segments.map(seg=>({
+      startT:seg.startT, endT:Math.min(seg.endT||shiftEnd,shiftEnd), hc:seg.hc
+    })).filter(s=>s.endT>s.startT);
+    if(otS) return {...ss,endT:otS.endT,segments:[...clips,...otS.segments]};
+    return {...ss,segments:clips};
+  });
+}
+
+// ── Gantt ────────────────────────────────────────────────────────────────────
+function fmt(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return `${hh}:${String(mm).padStart(2,'0')}`;}
+
+function ganttRows(scheduled, curH, span, dlP, otP, catsRef){
+  return scheduled.map(s=>{
+    const c = catsRef.find(x=>(x.uid||x.code)===s.code) || catsRef[0];
+    const bg  = catStyle(c,'bgs');
+    const col = catStyle(c,'colors');
+    const txt = catStyle(c,'txts');
+    const dispCode = c.mtiKey ? c.code : s.code;
+    let segs='';
+    s.segments.forEach(seg=>{
+      if(!seg.endT||seg.endT<=seg.startT) return;
+      const l=((seg.startT-curH)/span*100).toFixed(2);
+      const w=((seg.endT-seg.startT)/span*100).toFixed(2);
+      segs+=`<div class="gantt-seg" style="left:${l}%;width:${w}%;background:${bg};
+        border-top:0.5px solid ${col};border-bottom:0.5px solid ${col};
+        border-left:${seg.startT===s.startT?'2px':'0px'} solid ${col};
+        border-right:${seg.endT===s.endT?'2px':'0px'} solid ${col};color:${txt}">
+        ${parseFloat(w)>5?seg.hc+'p':''}
+      </div>`;
+    });
+    return `<div class="gantt-row">
+      <div class="gantt-label">${dispCode}</div>
+      <div class="gantt-track">
+        <div style="position:absolute;left:${dlP}%;right:0;top:0;bottom:0;background:rgba(220,140,0,.09)"></div>
+        <div style="position:absolute;left:${otP}%;right:0;top:0;bottom:0;background:rgba(200,0,0,.09)"></div>
+        <div style="position:absolute;left:${dlP}%;top:-3px;bottom:-3px;width:2px;background:#e6a817;opacity:.8"></div>
+        <div style="position:absolute;left:${otP}%;top:-3px;bottom:-3px;width:2px;background:#c00;opacity:.8"></div>
+        ${segs}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MAIN CALCULATE ────────────────────────────────────────────────────────────
+function calculate(){
+  const cur    = parseFloat(document.getElementById('cur_h').value)||0;
+  const dock   = parseInt(document.getElementById('dock_avail').value)||1;
+  const s1dh   = parseInt(document.getElementById('s1_dock_hc').value)||0;
+  const s2dh   = parseInt(document.getElementById('s2_dock_hc').value)||0;
+  const lbHC   = parseInt(document.getElementById('lb_hc').value)||1;
+
+  const inOverlap = cur>=11&&cur<18;
+  const afterS1   = cur>=18;
+  const dockHC    = afterS1 ? s2dh : inOverlap ? s1dh+s2dh : s1dh;
+  const totalOnDuty = afterS1 ? parseInt(document.getElementById('s2_total').value)||0
+                    : inOverlap ? (parseInt(document.getElementById('s1_total').value)||0)+(parseInt(document.getElementById('s2_total').value)||0)
+                    : parseInt(document.getElementById('s1_total').value)||0;
+  // HC pool = người đi làm nhưng không đứng dock và không làm L/B
+  const poolHC    = Math.max(0, totalOnDuty - dockHC - lbHC);
+  const shiftEnd  = afterS1 ? 20 : 18;
+  const otDL      = shiftEnd + OT_CAP;
+  const remainH   = Math.max(0, shiftEnd-cur);
+
+  // Split jobs — use uid as unique scheduler key
+  const recvJobs = RECV_CATS.map((c,i)=>({
+    ...c,
+    code: c.uid,
+    pending: parseFloat(document.getElementById('p_'+i).value)||0
+  })).filter(j=>j.pending>0);
+  const lbJobs = LB_CATS.map((c,i)=>({
+    ...c,
+    pending: parseFloat(document.getElementById('p_'+(RECV_CATS.length+i)).value)||0
+  })).filter(j=>j.pending>0);
+
+  if(!recvJobs.length&&!lbJobs.length){alert('Nhập ít nhất 1 category!');return;}
+
+  // ── Run receiving scheduler ──
+  let recvSched=[], recvOptResult=null, recvAllFinish=null;
+  let recvLastFinish=cur, recvNeedOT=false;
+
+  if(recvJobs.length){
+    const shiftSched = runSched(recvJobs,dockHC,dock,cur,true);
+    recvLastFinish   = Math.max(...shiftSched.map(s=>s.endT));
+    recvNeedOT       = recvLastFinish>shiftEnd;
+    if(!recvNeedOT){
+      recvSched=shiftSched;
+    } else {
+      const remJobs   = getRemainingAt(recvJobs,shiftSched,shiftEnd);
+      recvOptResult   = findOptOT(remJobs,dockHC,dock,shiftEnd,true);
+      recvAllFinish   = getFinish(remJobs,dockHC,dock,shiftEnd,true);
+      const otSched   = runSched(remJobs,recvOptResult.hcOT,dock,shiftEnd,true);
+      recvSched       = mergeShiftOT(shiftSched,otSched,shiftEnd);
+      recvLastFinish  = Math.max(...recvSched.map(s=>s.endT));
+    }
+  }
+
+  // ── Run label/bundle scheduler ──
+  let lbSched=[], lbOptResult=null, lbAllFinish=null;
+  let lbLastFinish=cur, lbNeedOT=false;
+
+  if(lbJobs.length){
+    const shiftSched = runSched(lbJobs,lbHC,9999,cur,false);
+    lbLastFinish     = Math.max(...shiftSched.map(s=>s.endT));
+    lbNeedOT         = lbLastFinish>shiftEnd;
+    if(!lbNeedOT){
+      lbSched=shiftSched;
+    } else {
+      const remJobs = getRemainingAt(lbJobs,shiftSched,shiftEnd);
+      lbOptResult   = findOptOT(remJobs,lbHC,9999,shiftEnd,false);
+      lbAllFinish   = getFinish(remJobs,lbHC,9999,shiftEnd,false);
+      const otSched = runSched(remJobs,lbOptResult.hcOT,9999,shiftEnd,false);
+      lbSched       = mergeShiftOT(shiftSched,otSched,shiftEnd);
+      lbLastFinish  = Math.max(...lbSched.map(s=>s.endT));
+    }
+  }
+
+  const overallFinish = Math.max(recvLastFinish,lbLastFinish,cur);
+  const recvOT        = Math.max(0,recvLastFinish-shiftEnd);
+  const lbOT          = Math.max(0,lbLastFinish-shiftEnd);
+  const overallOT     = Math.max(recvOT,lbOT);
+  const overCap       = overallOT>OT_CAP;
+
+    // ── Summary cards ──
+  document.getElementById('summaryCards').innerHTML=`<div class="grid6">
+    <div class="metric-card"><div class="metric-label">Giờ còn lại</div><div class="metric-value ${remainH<=1?'danger':remainH<=2?'warn':'ok'}">${remainH.toFixed(1)}h</div></div>
+    <div class="metric-card"><div class="metric-label">Dock HC${inOverlap?'<span class="overlap-badge">OL</span>':''}</div><div class="metric-value">${dockHC}</div><div class="metric-sub">${dock} dock avail · pool ${poolHC}</div></div>
+    <div class="metric-card"><div class="metric-label">HC Label/Bundle</div><div class="metric-value">${lbHC}</div><div class="metric-sub">no dock</div></div>
+    <div class="metric-card"><div class="metric-label">HC Pool (spare)</div><div class="metric-value ${poolHC>0?'info':''}">${poolHC}</div><div class="metric-sub">có thể support OT</div></div>
+    <div class="metric-card"><div class="metric-label">Recv xong lúc</div><div class="metric-value ${recvOT>OT_CAP?'danger':recvOT>0?'warn':'ok'}">${recvJobs.length?fmt(recvLastFinish):'—'}</div></div>
+    <div class="metric-card"><div class="metric-label">L/B xong lúc</div><div class="metric-value ${lbOT>OT_CAP?'danger':lbOT>0?'warn':'ok'}">${lbJobs.length?fmt(lbLastFinish):'—'}</div></div>
+  </div>`;
+
+  // ── Gantt ──
+  const allSched  = [...recvSched,...lbSched];
+  const ganttEnd  = Math.max(overallFinish,otDL);
+  const span      = ganttEnd-cur;
+  const tick      = span>8?2:span>4?1:0.5;
+  let axis='';
+  for(let k=0;k<=span+0.01;k+=tick)
+    axis+=`<div style="position:absolute;left:${(k/span*100).toFixed(1)}%;font-size:10px;color:#aaa;transform:translateX(-50%)">${fmt(cur+k)}</div>`;
+  const dlP  = ((shiftEnd-cur)/span*100).toFixed(2);
+  const otP  = ((otDL-cur)/span*100).toFixed(2);
+
+  let ganttHtml = `<div style="position:relative;height:18px;margin-left:88px;margin-bottom:4px">${axis}</div>`;
+  if(recvSched.length){
+    ganttHtml += `<div class="gantt-section-label">Inbound / MTI</div>`;
+    ganttHtml += ganttRows(recvSched, cur, span, dlP, otP, RECV_CATS);
+  }
+  if(lbSched.length){
+    ganttHtml += `<div class="gantt-section-label">Label / Bundle</div>`;
+    ganttHtml += ganttRows(lbSched, cur, span, dlP, otP, LB_CATS);
+  }
+  ganttHtml += `<div class="gantt-legend">
+    <span><span style="display:inline-block;width:12px;height:2px;background:#e6a817"></span>Deadline shift (${fmt(shiftEnd)})</span>
+    <span><span style="display:inline-block;width:12px;height:2px;background:#c00"></span>OT cap (${fmt(otDL)})</span>
+    <span><span style="display:inline-block;width:10px;height:10px;background:rgba(220,140,0,.18);border-radius:2px"></span>Vùng OT</span>
+    <span style="font-style:italic">Số trên thanh = HC phase đó</span>
+  </div>`;
+  document.getElementById('ganttChart').innerHTML = ganttHtml;
+
+  // ── Detail table ──
+  const allSorted=[...recvSched,...lbSched].sort((a,b)=>a.startT-b.startT);
+  let rows='';
+  allSorted.forEach(s=>{
+    const isOT=s.endT>shiftEnd, isOver=s.endT>otDL;
+    const cat = ALL_CATS.find(c=>(c.uid||c.code)===s.code) || {group:'inbound', code:s.code};
+    const job = [...recvJobs,...lbJobs].find(j=>j.code===s.code);
+    const dispCode = cat.mtiKey ? cat.code : s.code;
+    const typeBadge = cat.group==='mti' ? '<span class="badge badge-mti" style="font-size:10px">MTI</span>'
+                    : cat.group==='lb'  ? '<span class="badge badge-lb" style="font-size:10px">L/B</span>'
+                    : '<span class="badge badge-gray" style="font-size:10px">Recv</span>';
+    const badge = isOver ? '<span class="badge badge-danger">Vượt OT cap</span>'
+                : isOT   ? '<span class="badge badge-warn">Trong OT</span>'
+                         : '<span class="badge badge-ok">Trong shift</span>';
+    rows+=`<tr>
+      <td><strong>${dispCode}</strong></td>
+      <td>${typeBadge}</td>
+      <td style="text-align:right">${Math.round(job?.pending||0).toLocaleString()}</td>
+      <td style="text-align:right">${Math.round(s.rate)}</td>
+      <td style="text-align:right">${fmt(s.startT)}</td>
+      <td style="text-align:right;color:${isOver?'#c00':isOT?'#9c5700':'inherit'};font-weight:${isOT||isOver?700:400}">${fmt(s.endT)}</td>
+      <td style="text-align:right">${(s.endT-s.startT).toFixed(1)}h</td>
+      <td>${badge}</td>
+    </tr>`;
+  });
+  document.getElementById('detailTable').innerHTML=rows;
+
+  // ── Verdict (two blocks: recv + lb) ──
+  let verdictHtml='';
+
+  // Recv verdict
+  if(recvJobs.length){
+    if(!recvNeedOT){
+      verdictHtml+=`<div class="verdict-box" style="border-color:#276221;margin-bottom:10px">
+        <div class="verdict-title ok">✓ Inbound/MTI — Không cần OT</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(recvLastFinish)}</strong> — trước deadline ${fmt(shiftEnd)}.</div>
+      </div>`;
+    } else if(recvOptResult?.feasible){
+      const allHCOTh=Math.max(0,(recvAllFinish||shiftEnd)-shiftEnd);
+      const saved=Math.round(((dockHC*allHCOTh)-(recvOptResult.hcOT*recvOT))*10)/10;
+      verdictHtml+=`<div class="verdict-box" style="border-color:#1F3864;margin-bottom:10px">
+        <div class="verdict-title info">Inbound/MTI — ${recvOptResult.hcOT} dock HC OT trong ${recvOT.toFixed(1)}h</div>
+        <div class="verdict-detail">Giữ lại <strong>${recvOptResult.hcOT} dock HC</strong> sau ${fmt(shiftEnd)} · ${dockHC-recvOptResult.hcOT} người còn lại về đúng giờ · xong lúc <strong>${fmt(recvLastFinish)}</strong>.</div>
+        <div class="opt-box">
+          <div class="opt-title">So sánh phương án OT — Inbound/MTI</div>
+          <div class="opt-row"><span class="opt-chip">${recvOptResult.hcOT} HC</span><span style="font-size:12px;color:#555">×</span><span class="opt-chip">${recvOT.toFixed(1)}h</span><span style="font-size:12px;color:#555">= ${(recvOptResult.hcOT*recvOT).toFixed(1)} manhour</span><span class="badge badge-ok">Tối ưu</span></div>
+          <div class="opt-row"><span class="opt-chip alt">${dockHC} HC</span><span style="font-size:12px;color:#888">×</span><span class="opt-chip alt">${allHCOTh.toFixed(1)}h</span><span style="font-size:12px;color:#888">= ${(dockHC*allHCOTh).toFixed(1)} manhour · xong ${fmt(recvAllFinish)}</span></div>
+          <div style="margin-top:8px;font-size:12px;color:#555">Tiết kiệm: <strong style="color:#276221">${saved} manhour</strong> so với giữ hết ${dockHC} dock HC OT.</div>
+        </div>
+      </div>`;
+    } else {
+      verdictHtml+=`<div class="verdict-box" style="border-color:#c00;margin-bottom:10px">
+        <div class="verdict-title danger">✗ Inbound/MTI — Vượt OT cap ${OT_CAP}h</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(recvLastFinish)}</strong> — vượt ${(recvOT-OT_CAP).toFixed(1)}h. Cần tăng dock hoặc nhờ hỗ trợ.</div>
+      </div>`;
+    }
+  }
+
+  // LB verdict
+  if(lbJobs.length){
+    if(!lbNeedOT){
+      verdictHtml+=`<div class="verdict-box" style="border-color:#276221">
+        <div class="verdict-title ok">✓ Label/Bundle — Không cần OT</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(lbLastFinish)}</strong> — trước deadline ${fmt(shiftEnd)}.</div>
+      </div>`;
+    } else if(lbOptResult?.feasible){
+      const allHCOTh=Math.max(0,(lbAllFinish||shiftEnd)-shiftEnd);
+      const saved=Math.round(((lbHC*allHCOTh)-(lbOptResult.hcOT*lbOT))*10)/10;
+      verdictHtml+=`<div class="verdict-box" style="border-color:#7F77DD">
+        <div class="verdict-title" style="color:#3C3489">Label/Bundle — ${lbOptResult.hcOT} HC OT trong ${lbOT.toFixed(1)}h</div>
+        <div class="verdict-detail">Giữ lại <strong>${lbOptResult.hcOT} người</strong> sau ${fmt(shiftEnd)} · ${lbHC-lbOptResult.hcOT} người về đúng giờ · xong lúc <strong>${fmt(lbLastFinish)}</strong>.</div>
+        <div class="opt-box" style="background:#f5f0ff;border-color:#c4bef4">
+          <div class="opt-title" style="color:#3C3489">So sánh phương án OT — Label/Bundle</div>
+          <div class="opt-row"><span class="opt-chip" style="background:#7F77DD">${lbOptResult.hcOT} HC</span><span style="font-size:12px;color:#555">×</span><span class="opt-chip" style="background:#7F77DD">${lbOT.toFixed(1)}h</span><span style="font-size:12px;color:#555">= ${(lbOptResult.hcOT*lbOT).toFixed(1)} manhour</span><span class="badge badge-ok">Tối ưu</span></div>
+          <div class="opt-row"><span class="opt-chip alt">${lbHC} HC</span><span style="font-size:12px;color:#888">×</span><span class="opt-chip alt">${allHCOTh.toFixed(1)}h</span><span style="font-size:12px;color:#888">= ${(lbHC*allHCOTh).toFixed(1)} manhour · xong ${fmt(lbAllFinish)}</span></div>
+          <div style="margin-top:8px;font-size:12px;color:#555">Tiết kiệm: <strong style="color:#276221">${saved} manhour</strong>.</div>
+        </div>
+      </div>`;
+    } else {
+      verdictHtml+=`<div class="verdict-box" style="border-color:#c00">
+        <div class="verdict-title danger">✗ Label/Bundle — Vượt OT cap ${OT_CAP}h</div>
+        <div class="verdict-detail">Xong lúc <strong>${fmt(lbLastFinish)}</strong> — vượt ${(lbOT-OT_CAP).toFixed(1)}h. Cần thêm HC.</div>
+      </div>`;
+    }
+  }
+
+    document.getElementById('verdictSection').innerHTML=verdictHtml;
+
+  // ── E2E Summary ──────────────────────────────────────────────────────────
+  const TARGET_1 = 20;   // target: xong trước 20h
+  const TARGET_2 = 21;   // fallback: cùng lắm 21h
+
+  const totalOTHC  = (recvJobs.length && recvNeedOT && recvOptResult ? recvOptResult.hcOT : 0)
+                   + (lbJobs.length   && lbNeedOT   && lbOptResult   ? lbOptResult.hcOT   : 0);
+  const totalOTHCMax = (recvJobs.length ? dockHC : 0) + (lbJobs.length ? lbHC : 0) + poolHC;
+  const e2eFinish  = Math.max(
+    recvJobs.length ? recvLastFinish : cur,
+    lbJobs.length   ? lbLastFinish   : cur
+  );
+  const e2eOTHours = Math.max(0, e2eFinish - shiftEnd);
+
+  // Status
+  const e2eOk1 = e2eFinish <= TARGET_1;
+  const e2eOk2 = e2eFinish <= TARGET_2;
+  const e2eBorderColor = e2eOk1 ? '#276221' : e2eOk2 ? '#e6a817' : '#c00';
+  const e2eStatusIcon  = e2eOk1 ? '✓' : e2eOk2 ? '⚠' : '✗';
+  const e2eStatusClass = e2eOk1 ? 'ok' : e2eOk2 ? 'warn' : 'danger';
+  const e2eStatusText  = e2eOk1
+    ? `Xong lúc ${fmt(e2eFinish)} — trước ${TARGET_1}:00. Đạt mục tiêu.`
+    : e2eOk2
+    ? `Xong lúc ${fmt(e2eFinish)} — trễ so với ${TARGET_1}:00 nhưng vẫn trong khung ${TARGET_2}:00.`
+    : `Xong lúc ${fmt(e2eFinish)} — vượt cả ${TARGET_2}:00. Cần xem xét thêm nguồn lực.`;
+
+  // Breakdown rows
+  const recvOTHC = recvJobs.length && recvNeedOT && recvOptResult ? recvOptResult.hcOT : 0;
+  const lbOTHC   = lbJobs.length   && lbNeedOT   && lbOptResult   ? lbOptResult.hcOT   : 0;
+
+  const recvOTRow = recvJobs.length ? `
+    <tr>
+      <td>Inbound / MTI</td>
+      <td style="text-align:right">${recvNeedOT ? recvOTHC+' dock HC' : '—'}</td>
+      <td style="text-align:right">${recvNeedOT ? recvOT.toFixed(1)+'h' : '—'}</td>
+      <td style="text-align:right;font-weight:700">${fmt(recvLastFinish)}</td>
+      <td style="text-align:right">${recvNeedOT?'<span class="badge badge-warn">OT</span>':'<span class="badge badge-ok">Trong shift</span>'}</td>
+    </tr>` : '';
+
+  const lbOTRow = lbJobs.length ? `
+    <tr>
+      <td>Label / Bundle</td>
+      <td style="text-align:right">${lbNeedOT ? lbOTHC+' HC' : '—'}</td>
+      <td style="text-align:right">${lbNeedOT ? lbOT.toFixed(1)+'h' : '—'}</td>
+      <td style="text-align:right;font-weight:700">${fmt(lbLastFinish)}</td>
+      <td style="text-align:right">${lbNeedOT?'<span class="badge badge-warn">OT</span>':'<span class="badge badge-ok">Trong shift</span>'}</td>
+    </tr>` : '';
+
+  const e2eHTML = `
+  <div style="margin-top:16px;border:2px solid ${e2eBorderColor};border-radius:10px;background:#fff;overflow:hidden">
+    <div style="background:${e2eOk1?'#f0fff4':e2eOk2?'#fffbec':'#fff5f5'};padding:14px 18px;border-bottom:1px solid #e8e8e8">
+      <div style="font-size:15px;font-weight:700;color:${e2eOk1?'#276221':e2eOk2?'#9c5700':'#c00'};margin-bottom:4px">
+        ${e2eStatusIcon} E2E Summary — Tổng nhu cầu OT
+      </div>
+      <div style="font-size:13px;color:#555">${e2eStatusText}</div>
+    </div>
+    <div style="padding:14px 18px">
+      <table style="margin-bottom:14px">
+        <thead><tr>
+          <th>Nhóm</th>
+          <th style="text-align:right">HC OT tối ưu</th>
+          <th style="text-align:right">Giờ OT</th>
+          <th style="text-align:right">Xong lúc</th>
+          <th style="text-align:right">Trạng thái</th>
+        </tr></thead>
+        <tbody>
+          ${recvOTRow}
+          ${lbOTRow}
+          <tr style="border-top:2px solid #e0e0e0;background:#f8f9fc">
+            <td><strong>Tổng cộng</strong></td>
+            <td style="text-align:right;font-weight:700;font-size:15px;color:#1F3864">${totalOTHC > 0 ? totalOTHC+' người OT' : '—'}</td>
+            <td style="text-align:right;font-weight:700">${e2eOTHours > 0 ? e2eOTHours.toFixed(1)+'h' : '—'}</td>
+            <td style="text-align:right;font-weight:700;font-size:15px;color:${e2eStatusClass==='ok'?'#276221':e2eStatusClass==='warn'?'#9c5700':'#c00'}">${fmt(e2eFinish)}</td>
+            <td style="text-align:right"><span class="badge ${e2eOk1?'badge-ok':e2eOk2?'badge-warn':'badge-danger'}" style="font-size:12px">${e2eOk1?'Đạt mục tiêu':e2eOk2?'Trong fallback':'Vượt cap'}</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div class="metric-card">
+          <div class="metric-label">Tổng HC OT cần</div>
+          <div class="metric-value info">${totalOTHC > 0 ? totalOTHC+' người' : 'Không cần'}</div>
+          <div class="metric-sub">${totalOTHCMax > 0 ? 'trên tổng '+totalOTHCMax+' HC available' : ''}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Hoàn thành lúc</div>
+          <div class="metric-value ${e2eStatusClass}">${fmt(e2eFinish)}</div>
+          <div class="metric-sub">mục tiêu ${TARGET_1}:00 · fallback ${TARGET_2}:00</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">OT kéo dài</div>
+          <div class="metric-value ${e2eOTHours===0?'ok':e2eOTHours<=1?'warn':'danger'}">${e2eOTHours > 0 ? e2eOTHours.toFixed(1)+'h' : '—'}</div>
+          <div class="metric-sub">sau deadline ${shiftEnd}:00</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('verdictSection').innerHTML += e2eHTML;
+  document.getElementById('results').style.display='block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+window.onload=()=>{ updateNote(); };
+</script>
+</body>
+</html>
